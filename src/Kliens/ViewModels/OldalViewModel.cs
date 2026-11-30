@@ -22,8 +22,8 @@ public abstract partial class OldalViewModel : ObservableObject
     {
         if (_betoltve)
             return;
-        _betoltve = true;
         await BetoltesAsync();
+        _betoltve = Hiba is null;
     }
 
     protected virtual Task BetoltesAsync() => Task.CompletedTask;

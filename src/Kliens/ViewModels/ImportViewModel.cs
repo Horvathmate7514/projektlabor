@@ -5,6 +5,9 @@ using CommunityToolkit.Mvvm.Input;
 using Leltarkezelo.Client.Szolgaltatasok;
 using LeltarKezelo.Kozos.Import;
 using LeltarKezelo.Kozos.Leltar;
+using LeltarKezelo.Kozos;
+using Leltarkezelo.Client.Views.Kezeles;
+using System.Windows.Controls;
 
 namespace Leltarkezelo.Client.ViewModels;
 

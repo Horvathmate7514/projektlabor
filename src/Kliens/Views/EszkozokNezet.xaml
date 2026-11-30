@@ -15,6 +15,26 @@
     <!-- Kereső és szűrők -->
     <Border Style="{StaticResource Kartya}" Padding="12,10">
       <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+          <WrapPanel>
+            <Button Content="Új eszköz" Command="{Binding UjEszkozCommand}" Visibility="{Binding Kezelhet, Converter={StaticResource Lathato}}"/>
+            <Button Content="Adatlap / szerkesztés / történet" Command="{Binding AdatlapCommand}" Style="{StaticResource MasodlagosGomb}"/>
+          </WrapPanel>
+          <Expander Header="További szűrők és rendezés">
+            <WrapPanel>
+              <StackPanel Width="190"><TextBlock Text="Leltáridőszak" Style="{StaticResource Cimke}"/><ComboBox ItemsSource="{Binding Idoszakok}" SelectedItem="{Binding Idoszak}" DisplayMemberPath="Nev"/></StackPanel>
+              <StackPanel Width="160"><TextBlock Text="Kódtípus" Style="{StaticResource Cimke}"/><ComboBox ItemsSource="{Binding KodTipusok}" SelectedItem="{Binding KodTipus}" DisplayMemberPath="Nev"/></StackPanel>
+              <StackPanel Width="165"><TextBlock Text="Állomány" Style="{StaticResource Cimke}"/><ComboBox ItemsSource="{Binding MegszuntLehetosegek}" SelectedItem="{Binding Megszunt}" DisplayMemberPath="Nev"/></StackPanel>
+              <StackPanel Width="130"><TextBlock Text="Érték ettől (Ft)" Style="{StaticResource Cimke}"/><TextBox Text="{Binding ErtekTol, ValidatesOnExceptions=True}"/></StackPanel>
+              <StackPanel Width="130"><TextBlock Text="Érték eddig (Ft)" Style="{StaticResource Cimke}"/><TextBox Text="{Binding ErtekIg, ValidatesOnExceptions=True}"/></StackPanel>
+              <StackPanel Width="145"><TextBlock Text="Beszerzés ettől" Style="{StaticResource Cimke}"/><DatePicker SelectedDate="{Binding BeszerzesTol}"/></StackPanel>
+              <StackPanel Width="145"><TextBlock Text="Beszerzés eddig" Style="{StaticResource Cimke}"/><DatePicker SelectedDate="{Binding BeszerzesIg}"/></StackPanel>
+              <StackPanel Width="155"><TextBlock Text="Rendezés" Style="{StaticResource Cimke}"/><ComboBox ItemsSource="{Binding Rendezesek}" SelectedItem="{Binding Rendezes}"/></StackPanel>
+              <CheckBox Content="Csökkenő" IsChecked="{Binding Csokkeno}"/>
+              <Button Content="Szűrés alkalmazása" Command="{Binding KeresesCommand}"/>
+            </WrapPanel>
+          </Expander>
+        </StackPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
           <Button Content="Szűrők törlése" Command="{Binding SzurokTorleseCommand}" Style="{StaticResource MasodlagosGomb}"/>
           <Button Content="Frissítés" Command="{Binding FrissitesCommand}" Style="{StaticResource MasodlagosGomb}"/>
@@ -59,7 +79,7 @@
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <Border Style="{StaticResource Kartya}" Padding="4">
-        <DataGrid ItemsSource="{Binding Eszkozok}" SelectedItem="{Binding Kivalasztott}">
+        <DataGrid x:Name="EszkozTabla" ItemsSource="{Binding Eszkozok}" SelectedItem="{Binding Kivalasztott}">
           <DataGrid.Columns>
             <DataGridTextColumn Header="Elsődleges kód" Binding="{Binding Kod}" Width="110">
               <DataGridTextColumn.ElementStyle>

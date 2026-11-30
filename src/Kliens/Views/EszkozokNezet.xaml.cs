@@ -4,5 +4,9 @@ namespace Leltarkezelo.Client.Views;
 
 public partial class EszkozokNezet : UserControl
 {
-    public EszkozokNezet() => InitializeComponent();
+    public EszkozokNezet()
+    {
+        InitializeComponent();
+        Kezeles.Ui.OszlopValaszto(EszkozTabla);
+    }
 }

@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using Leltarkezelo.Client.Szolgaltatasok;
 using LeltarKezelo.Kozos.Eszkozok;
 using LeltarKezelo.Kozos.Torzsadatok;
+using LeltarKezelo.Kozos.Leltar;
+using Leltarkezelo.Client.Views.Kezeles;
 
 namespace Leltarkezelo.Client.ViewModels;
 
@@ -35,14 +37,16 @@ public sealed record EszkozSor(
 public sealed partial class EszkozokViewModel : OldalViewModel
 {
     private readonly ApiKliens _api;
+    private readonly Munkamenet _munkamenet;
     private readonly DispatcherTimer _keresesKesleltetes = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool _szurokBetoltese;
     private int _listaVerzio;
     private int _reszletVerzio;
 
-    public EszkozokViewModel(ApiKliens api)
+    public EszkozokViewModel(ApiKliens api, Munkamenet munkamenet)
     {
         _api = api;
+        _munkamenet = munkamenet;
         _keresesKesleltetes.Tick += async (_, _) =>
         {
             _keresesKesleltetes.Stop();
@@ -51,6 +55,8 @@ public sealed partial class EszkozokViewModel : OldalViewModel
     }
 
     public override string Cim => "Eszközök";
+    public bool Kezelhet => _munkamenet.Importalhat;
+    public override Task MegjelenitesAsync() => BetoltesAsync();
 
     public ObservableCollection<EszkozSor> Eszkozok { get; } = [];
     public ObservableCollection<Valasztas> Korzetek { get; } = [];
@@ -59,6 +65,19 @@ public sealed partial class EszkozokViewModel : OldalViewModel
     public ObservableCollection<Valasztas> Helyisegek { get; } = [];
     public ObservableCollection<Valasztas> Felelosok { get; } = [];
     public IReadOnlyList<int> OldalMeretek { get; } = [25, 50, 100, 200];
+    public ObservableCollection<Valasztas> Idoszakok { get; } = [];
+    public ObservableCollection<Valasztas> KodTipusok { get; } = [];
+    public IReadOnlyList<Valasztas> MegszuntLehetosegek { get; } = [new(null, "Mind"), new(0, "Aktív állomány"), new(1, "Megszűnt állomány")];
+    public IReadOnlyList<string> Rendezesek { get; } = ["Megnevezés", "Körzet", "Típus", "Állapot", "Érték", "Beszerzés", "Azonosító"];
+    [ObservableProperty] private Valasztas? _idoszak;
+    [ObservableProperty] private Valasztas? _kodTipus;
+    [ObservableProperty] private Valasztas? _megszunt;
+    [ObservableProperty] private decimal? _ertekTol;
+    [ObservableProperty] private decimal? _ertekIg;
+    [ObservableProperty] private DateTime? _beszerzesTol;
+    [ObservableProperty] private DateTime? _beszerzesIg;
+    [ObservableProperty] private string _rendezes = "Megnevezés";
+    [ObservableProperty] private bool _csokkeno;
 
     [ObservableProperty]
     private string _kereses = "";
@@ -114,6 +133,8 @@ public sealed partial class EszkozokViewModel : OldalViewModel
 
     private async Task SzurokBetolteseAsync()
     {
+        var regiKorzet = Korzet?.Id; var regiTipus = Tipus?.Id; var regiAllapot = Allapot?.Id;
+        var regiHely = Helyiseg?.Id; var regiFelelos = Felelos?.Id; var regiIdoszak = Idoszak?.Id; var regiKodTipus = KodTipus?.Id;
         var korzetek = _api.LeltarkorzetekAsync();
         var tipusok = _api.EszkozTipusokAsync();
         var allapotok = _api.EszkozAllapotokAsync();
@@ -128,11 +149,15 @@ public sealed partial class EszkozokViewModel : OldalViewModel
             Feltoltes(Allapotok, "Minden állapot", (await allapotok).Select(a => new Valasztas(a.Id, a.Nev)));
             Feltoltes(Helyisegek, "Minden helyiség", (await helyisegek).Select(h => new Valasztas(h.Id, HelyisegNev(h))));
             Feltoltes(Felelosok, "Minden felelős", (await felelosok).Select(f => new Valasztas(f.Id, f.Nev)));
-            Korzet = Korzetek[0];
-            Tipus = Tipusok[0];
-            Allapot = Allapotok[0];
-            Helyiseg = Helyisegek[0];
-            Felelos = Felelosok[0];
+            Feltoltes(Idoszakok, "Minden időszak", (await _api.LeltarIdoszakokAsync(null)).Select(i => new Valasztas(i.Id, i.Megnevezes)));
+            Feltoltes(KodTipusok, "Minden kódtípus", (await _api.AdatokAsync<List<KodTipusAdat>>(LeltarKezelo.Kozos.ApiUtvonalak.KodTipusok)).Select(k => new Valasztas(k.Id, k.Nev)));
+            Korzet = Korzetek.FirstOrDefault(k => k.Id == regiKorzet) ?? Korzetek[0];
+            Tipus = Tipusok.FirstOrDefault(k => k.Id == regiTipus) ?? Tipusok[0];
+            Allapot = Allapotok.FirstOrDefault(k => k.Id == regiAllapot) ?? Allapotok[0];
+            Helyiseg = Helyisegek.FirstOrDefault(k => k.Id == regiHely) ?? Helyisegek[0];
+            Felelos = Felelosok.FirstOrDefault(k => k.Id == regiFelelos) ?? Felelosok[0];
+            Idoszak = Idoszakok.FirstOrDefault(k => k.Id == regiIdoszak) ?? Idoszakok[0];
+            KodTipus = KodTipusok.FirstOrDefault(k => k.Id == regiKodTipus) ?? KodTipusok[0];
         }
         finally
         {
@@ -201,6 +226,8 @@ public sealed partial class EszkozokViewModel : OldalViewModel
         Allapot = Allapotok.FirstOrDefault();
         Helyiseg = Helyisegek.FirstOrDefault();
         Felelos = Felelosok.FirstOrDefault();
+        Idoszak = Idoszakok.FirstOrDefault(); KodTipus = KodTipusok.FirstOrDefault(); Megszunt = MegszuntLehetosegek[0];
+        ErtekTol = ErtekIg = null; BeszerzesTol = BeszerzesIg = null; Rendezes = "Megnevezés"; Csokkeno = false;
         _szurokBetoltese = false;
         _keresesKesleltetes.Stop();
         _ = ElsoOldalBetolteseAsync();
@@ -237,6 +264,8 @@ public sealed partial class EszkozokViewModel : OldalViewModel
 
     private async Task ListaBetolteseAsync()
     {
+        if (ErtekTol < 0 || ErtekIg < 0 || ErtekTol > ErtekIg || BeszerzesTol > BeszerzesIg)
+        { Hiba = "Az érték- és dátumtartomány legyen érvényes, növekvő sorrendű."; return; }
         var verzio = ++_listaVerzio;
         var szuro = new EszkozSzuro
         {
@@ -246,6 +275,13 @@ public sealed partial class EszkozokViewModel : OldalViewModel
             EszkozAllapotId = Allapot?.Id,
             HelyisegId = Helyiseg?.Id,
             FelelosId = Felelos?.Id,
+            LeltarIdoszakId = Idoszak?.Id, KodTipusId = KodTipus?.Id,
+            Megszunt = Megszunt?.Id is { } m ? m == 1 : null,
+            ErtekTol = ErtekTol, ErtekIg = ErtekIg,
+            BeszerzesTol = BeszerzesTol is { } bt ? DateOnly.FromDateTime(bt) : null,
+            BeszerzesIg = BeszerzesIg is { } bi ? DateOnly.FromDateTime(bi) : null,
+            Rendezes = Rendezes switch { "Körzet" => "korzet", "Típus" => "tipus", "Állapot" => "allapot", "Érték" => "ertek", "Beszerzés" => "beszerzes", "Azonosító" => "id", _ => "megnevezes" },
+            Csokkeno = Csokkeno,
             Oldal = Oldal,
             OldalMeret = OldalMeret,
         };
@@ -256,12 +292,14 @@ public sealed partial class EszkozokViewModel : OldalViewModel
             if (verzio != _listaVerzio)
                 return;
 
+            var kivalasztottId = Kivalasztott?.Id;
             Eszkozok.Clear();
             foreach (var elem in lista.Elemek)
                 Eszkozok.Add(EszkozSor.Ebbol(elem));
             Osszesen = lista.Osszesen;
             OldalakSzama = lista.OldalakSzama;
             Oldal = lista.Oldal;
+            Kivalasztott = Eszkozok.FirstOrDefault(e => e.Id == kivalasztottId);
         });
     }
 
@@ -282,5 +320,21 @@ public sealed partial class EszkozokViewModel : OldalViewModel
         {
             Hiba = ex.Message;
         }
+    }
+
+    [RelayCommand]
+    private async Task UjEszkozAsync()
+    {
+        if (!Kezelhet) return;
+        var ablak = new EszkozSzerkeszto(_api);
+        if (ablak.ShowDialog() == true) await BetoltesAsync();
+    }
+
+    [RelayCommand]
+    private async Task AdatlapAsync()
+    {
+        if (Kivalasztott is not { } sor) { Hiba = "Válassz egy eszközt."; return; }
+        await EszkozAblak.Megnyit(_api, _munkamenet, sor.Id);
+        await BetoltesAsync();
     }
 }

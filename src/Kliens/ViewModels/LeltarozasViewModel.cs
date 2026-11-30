@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Leltarkezelo.Client.Szolgaltatasok;
 using LeltarKezelo.Kozos.Leltar;
 using LeltarKezelo.Kozos.Torzsadatok;
+using Leltarkezelo.Client.Views.Kezeles;
 
 namespace Leltarkezelo.Client.ViewModels;
 
@@ -36,6 +37,7 @@ public sealed record LeolvasasSor(
 public sealed partial class LeltarozasViewModel(ApiKliens api, Munkamenet munkamenet, Parbeszedek parbeszedek) : OldalViewModel
 {
     private const int UtolsoBeolvasasokSzama = 20;
+    [ObservableProperty] private LeolvasasSor? _kivalasztottLeolvasas;
     private readonly SemaphoreSlim _sorrend = new(1, 1);
 
     public override string Cim => "Leltározás";
@@ -101,7 +103,6 @@ public sealed partial class LeltarozasViewModel(ApiKliens api, Munkamenet munkam
 
     /// <summary>A nézet erre visszaviszi a fókuszt a beolvasó mezőbe (az olvasó billentyűzetként ír, F-09).</summary>
     public event EventHandler? FokuszKell;
-
     // Időszakkezelés után visszatérve a nyitott időszakok listája is frissüljön.
     public override Task MegjelenitesAsync() => BetoltesAsync();
 
@@ -155,6 +156,15 @@ public sealed partial class LeltarozasViewModel(ApiKliens api, Munkamenet munkam
     private async Task FrissitesAsync()
     {
         await BetoltesAsync();
+        FokuszKell?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private async Task KiegeszitokAsync()
+    {
+        var sor = KivalasztottLeolvasas ?? UtolsoBeolvasasok.FirstOrDefault();
+        if (sor is null) { Hiba = "Előbb olvass be egy eszközt, vagy válassz leolvasást."; return; }
+        await EszkozAblak.LeolvasasKiegeszitok(api, munkamenet, sor.Id);
         FokuszKell?.Invoke(this, EventArgs.Empty);
     }
 
