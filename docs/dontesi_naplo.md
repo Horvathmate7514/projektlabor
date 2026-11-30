@@ -824,3 +824,54 @@ elvárt tétel.
 exportban. A tétel állapota ettől nem változik.
 
 **Indoklás.** A leltár eredménye így visszakövethető marad, a felhasználó mégis látja, miért hiányzik az eszköz.
+
+---
+
+## D-050 – Leltárjegyzőkönyv a szerveren, PDF-ben (QuestPDF)
+
+- **Állapot:** javasolt (12. alkalom) · **Terület:** kiegészítő funkció, export
+
+**Kontextus.** A kiegészítő funkció B része hivatalos jegyzőkönyvet kér egy lezárt leltárról.
+
+**Alternatívák.** 1) Excel munkafüzet a meglévő ClosedXML-lel. 2) PDF a QuestPDF-fel, ahogy a javaslat tervezte.
+
+**Döntés.** **2.** A jegyzőkönyvet aláírják és archiválják, erre a nem szerkeszthető PDF való. Csak lezárt időszakról
+készül, egyedi azonosítót kap, és a generálást az audit napló rögzíti. Az adatok az összesítés számításából jönnek
+(D-036), így nem térnek el a képernyőtől.
+
+**Következmények.** Új függőség (QuestPDF, Community licenc). Ha a licencfeltételek változnak, a PdfSharp/MigraDoc
+a tartalék. Részletek: `12_alkalom/01_Jegyzokonyv_hibakezeles_szerver.md`.
+
+---
+
+## D-051 – Eszköz felvitele és módosítása: a kód inaktiválódik, nem törlődik
+
+- **Állapot:** javasolt (11. alkalom) · **Terület:** adatkezelés
+
+**Kontextus.** Az admin eszközt vesz fel és módosít. Egy kódra régi leolvasások hivatkozhatnak.
+
+**Döntés.** A kódlistát a kliens egészben küldi; a kimaradt kód `Aktiv = false` lesz, az újra felvett kód
+újraaktiválódik. Új eszközhöz legalább egy kód kötelező, és egy aktív kód csak egy eszközé lehet (409). Az állapot, a
+hely és a felelős nem itt változik, hanem a történetet vezető végpontokon (D-011, D-045).
+
+**Következmények.** Fizikai törlés nincs (D-001), a változásokat az audit napló rögzíti (D-046). Részletek:
+`11_alkalom/01_Eszkozkezeles_szures_szerver.md`.
+
+---
+
+## D-052 – Optimista zárolás az eszközmódosításnál
+
+- **Állapot:** javasolt (13. alkalom) · **Terület:** adatkezelés, megbízhatóság
+
+**Kontextus.** Két leltárfelelős egyszerre szerkesztheti ugyanazt az eszközt; az utolsó mentés észrevétlenül felülírná
+a másikat.
+
+**Alternatívák.** 1) Pesszimista zár (szerkesztés közben foglalt rekord). 2) Optimista zárolás a meglévő
+`RowVersion` oszloppal.
+
+**Döntés.** **2.** Az eszköz részletei `Verzio` mezőt adnak (a `RowVersion` base64-ben), a `PUT /api/eszkozok/{id}`
+visszaküldi. Ha közben más mentett, a válasz 409 és „frissítsd a nézetet” üzenet. A mező elhagyható, így a régi
+kliens is működik.
+
+**Következmények.** Nincs zárolt rekord és lejárati idő; ütközéskor a felhasználó újratölt. Valódi SQL Serveren
+teszt ellenőrzi (`SqlServerEszkozTesztek`).

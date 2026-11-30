@@ -90,6 +90,10 @@ A kiírás szerint az 1. alkalmon **még nincs program és nincs dokumentáció*
 | [db/minta/forrasadatok_mennyisegek.xlsx](db/minta/forrasadatok_mennyisegek.xlsx) | Mintafájl a szöveges mennyiségekhez és az ismételt importhoz |
 | [08_alkalom/01_Hely_felelos_tipus_kiegeszitok.md](08_alkalom/01_Hely_felelos_tipus_kiegeszitok.md) | 8. alkalom, szerveroldal: helyiségek, hely a beolvasásból, felelős, eszköztípusok, kiegészítők ellenőrzése |
 | [10_alkalom/01_Allapotok_tortenetiseg_audit.md](10_alkalom/01_Allapotok_tortenetiseg_audit.md) | 10. alkalom, szerveroldal: állapotváltás, az eszköz története, korábbi időpont visszakeresése, audit napló |
+| [11_alkalom/01_Eszkozkezeles_szures_szerver.md](11_alkalom/01_Eszkozkezeles_szures_szerver.md) | 11. alkalom, szerveroldal: eszköz felvitele és módosítása, összetett szűrés és rendezés |
+| [12_alkalom/01_Jegyzokonyv_hibakezeles_szerver.md](12_alkalom/01_Jegyzokonyv_hibakezeles_szerver.md) | 12. alkalom, szerveroldal: leltárjegyzőkönyv PDF-ben (kiegészítő funkció B), hibakezelés |
+| [13_alkalom/01_Teszteles_veglegesites_szerver.md](13_alkalom/01_Teszteles_veglegesites_szerver.md) | 13. alkalom, szerveroldal: optimista zárolás, hibás esetek tesztjei, futtatás SQL Serverrel |
+| [14_alkalom/](14_alkalom/) | Záróbemutató: Horváth Máté fejezetei (docx), saját diák és előadói szöveg |
 
 ## Forráskód
 
@@ -191,7 +195,7 @@ lefuttathatók. Az adatmodell tesztjei (`AdatmodellTesztek`) az SQL Server-speci
 számított oszlop, CHECK megszorítások, törlési szabályok) és azt ellenőrzik, hogy a migrációk naprakészek-e.
 A GitHub Actions ugyanezt futtatja minden pushnál és pull requestnél (`.github/workflows/ci.yml`).
 
-A `SqlServerTesztek`, a `SqlServerDarabszamTesztek` és a `SqlServerTortenetTesztek` csak valódi SQL Serverrel fut,
+A `SqlServerTesztek`, a `SqlServerDarabszamTesztek`, a `SqlServerTortenetTesztek` és a `SqlServerEszkozTesztek` csak valódi SQL Serverrel fut,
 különben kimarad. Saját, ideiglenes adatbázist hoznak létre a migrációkkal és a demóadatokkal, majd a végén törlik (PowerShellben):
 
 ```powershell
@@ -208,6 +212,9 @@ $env:LELTAR_TESZT_SQLSERVER = "Server=localhost;Trusted_Connection=True;TrustSer
 4. `GET /api/leltaridoszakok?statusz=Nyitott` → nyitott leltáridőszakok; `GET /api/leltarkorzetek` → körzetek.
 5. `POST /api/leltaridoszakok/{id}/leolvasasok` `{ "kod": "...", "aktivKorzetId": 1 }` → a beolvasás minősítése.
    Olvasó nélkül tesztkód: `GET /api/leltaridoszakok/{id}/demokod?leltarkorzetId=1`.
+6. `POST /api/eszkozok` / `PUT /api/eszkozok/{id}` → eszköz felvitele, módosítása (admin, leltárfelelős).
+   A listában további szűrők: `leltarIdoszakId`, `megszunt`, `kodTipusId`, `ertekTol/Ig`, `beszerzesTol/Ig`, `rendezes`, `csokkeno`.
+7. `GET /api/leltaridoszakok/{id}/jegyzokonyv.pdf` → leltárjegyzőkönyv egy lezárt időszakról.
 
 ### Főbb könyvtárak
 
@@ -219,6 +226,7 @@ $env:LELTAR_TESZT_SQLSERVER = "Server=localhost;Trusted_Connection=True;TrustSer
 | Microsoft.Extensions.Identity.Core | 8.0.11 | Szerver | Jelszó-hash (`PasswordHasher`, PBKDF2) |
 | Swashbuckle.AspNetCore | 6.6.2 | Szerver | OpenAPI leírás, Swagger UI |
 | ClosedXML | 0.105.1 | Szerver | Excel-import (és később az Excel-riportok), MIT licenc |
+| QuestPDF | 2024.12.3 | Szerver | Leltárjegyzőkönyv PDF-ben, Community licenc (D-050) |
 | CommunityToolkit.Mvvm | 8.3.2 | Kliens | MVVM: `[ObservableProperty]`, `[RelayCommand]` (D-014) |
 | Microsoft.Extensions.DependencyInjection, …Configuration.Json | 8.0.1 | Kliens | Függőséginjektálás, a szervercím beállítása (`appsettings.json`) |
 | xUnit, Microsoft.AspNetCore.Mvc.Testing, EF Core InMemory | 2.5.3 / 8.0.11 | Tesztek | Integrációs tesztek |
