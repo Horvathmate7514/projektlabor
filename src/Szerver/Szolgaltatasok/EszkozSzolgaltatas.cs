@@ -2,6 +2,7 @@ using System.Security.Claims;
 using LeltarKezelo.Kozos;
 using LeltarKezelo.Kozos.Eszkozok;
 using LeltarKezelo.Szerver.Adat;
+using LeltarKezelo.Szerver.Adat.Entitasok;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeltarKezelo.Szerver.Szolgaltatasok;
@@ -50,10 +51,24 @@ public class EszkozSzolgaltatas(LeltarDbContext db, KorzetJogosultsag jogosultsa
                 e.Kodok.Any(k => k.Aktiv && k.ErtekNorm.StartsWith(kod)));
         }
 
+        if (szuro.LeltarIdoszakId is { } idoszakId)
+            lekerdezes = lekerdezes.Where(e => db.ElvartTetelek.Any(t => t.LeltarIdoszakId == idoszakId && t.EszkozId == e.Id));
+        if (szuro.Megszunt is { } megszunt)
+            lekerdezes = lekerdezes.Where(e => e.EszkozAllapot.Megszunt == megszunt);
+        if (szuro.KodTipusId is { } kodTipusId)
+            lekerdezes = lekerdezes.Where(e => e.Kodok.Any(k => k.Aktiv && k.KodTipusId == kodTipusId));
+        if (szuro.ErtekTol is { } ertekTol)
+            lekerdezes = lekerdezes.Where(e => e.Ertek >= ertekTol);
+        if (szuro.ErtekIg is { } ertekIg)
+            lekerdezes = lekerdezes.Where(e => e.Ertek <= ertekIg);
+        if (szuro.BeszerzesTol is { } tol)
+            lekerdezes = lekerdezes.Where(e => e.BeszerzesDatuma >= tol);
+        if (szuro.BeszerzesIg is { } ig)
+            lekerdezes = lekerdezes.Where(e => e.BeszerzesDatuma <= ig);
+
         var osszesen = await lekerdezes.CountAsync(ct);
 
-        var elemek = await lekerdezes
-            .OrderBy(e => e.Megnevezes).ThenBy(e => e.Id)
+        var elemek = await Rendezes(lekerdezes, szuro.Rendezes, szuro.Csokkeno)
             .Skip((oldal - 1) * meret)
             .Take(meret)
             .Select(e => new EszkozListaElem(
@@ -97,8 +112,28 @@ public class EszkozSzolgaltatas(LeltarDbContext db, KorzetJogosultsag jogosultsa
                 e.BeszerzesDatuma,
                 e.Megjegyzes,
                 e.Kodok.OrderBy(k => k.KodTipusId)
-                    .Select(k => new EszkozKodAdat(k.KodTipus.Nev, k.Ertek, k.Aktiv)).ToList()))
+                    .Select(k => new EszkozKodAdat(k.KodTipus.Nev, k.Ertek, k.Aktiv)).ToList(),
+                e.RowVersion.Length == 0 ? null : Convert.ToBase64String(e.RowVersion)))
             .SingleOrDefaultAsync(ct);
+    }
+
+    private static IQueryable<Eszkoz> Rendezes(IQueryable<Eszkoz> q, string? mezo, bool csokkeno)
+    {
+        IOrderedQueryable<Eszkoz> Szerint<T>(System.Linq.Expressions.Expression<Func<Eszkoz, T>> kulcs) =>
+            csokkeno ? q.OrderByDescending(kulcs) : q.OrderBy(kulcs);
+
+        var rendezett = mezo?.ToLowerInvariant() switch
+        {
+            null or "" or "megnevezes" => Szerint(e => e.Megnevezes),
+            "korzet" => Szerint(e => e.Leltarkorzet.Kod),
+            "tipus" => Szerint(e => e.EszkozTipus != null ? e.EszkozTipus.Nev : null),
+            "allapot" => Szerint(e => e.EszkozAllapot.Sorrend),
+            "ertek" => Szerint(e => e.Ertek),
+            "beszerzes" => Szerint(e => e.BeszerzesDatuma),
+            "id" => Szerint(e => e.Id),
+            _ => throw UzletiHiba.Hibas($"Ismeretlen rendezési mező: „{mezo}”."),
+        };
+        return rendezett.ThenBy(e => e.Id);
     }
 
     private async Task<List<long>> TipusEsAltipusaiAsync(long tipusId, CancellationToken ct)
