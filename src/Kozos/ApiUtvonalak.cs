@@ -28,6 +28,7 @@ public static class ApiUtvonalak
     public static string Osszesites(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/osszesites";
     public static string Tetelek(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/tetelek";
     public static string ElvartTetelek(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/elvart-tetelek";
+    public static string Jegyzokonyv(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/jegyzokonyv.pdf";
     public static string TetelekExcel(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/tetelek.xlsx";
     public static string Osszevetes(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/osszevetes";
     public static string Sztorno(long leolvasasId) => $"{Leolvasasok}/{leolvasasId}/sztorno";
@@ -36,6 +37,7 @@ public static class ApiUtvonalak
     public static string Helyiseg(long id) => $"{Helyisegek}/{id}";
     public static string EszkozTipus(long id) => $"{EszkozTipusok}/{id}";
     public static string Felelos(long id) => $"{Felelosok}/{id}";
+    public static string Eszkoz(long eszkozId) => $"{Eszkozok}/{eszkozId}";
     public static string EszkozHozzarendelesek(long eszkozId) => $"{Eszkozok}/{eszkozId}/hozzarendelesek";
     public static string EszkozHely(long eszkozId) => $"{Eszkozok}/{eszkozId}/hely";
     public static string EszkozFelelos(long eszkozId) => $"{Eszkozok}/{eszkozId}/felelos";

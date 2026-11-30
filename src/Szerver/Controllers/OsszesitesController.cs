@@ -8,7 +8,8 @@ namespace LeltarKezelo.Szerver.Controllers;
 
 [ApiController]
 [Route("api/leltaridoszakok/{idoszakId:long}")]
-public class OsszesitesController(OsszesitesSzolgaltatas osszesites, LeltarIdoszakSzolgaltatas idoszakok) : ControllerBase
+public class OsszesitesController(
+    OsszesitesSzolgaltatas osszesites, LeltarIdoszakSzolgaltatas idoszakok, JegyzokonyvSzolgaltatas jegyzokonyv) : ControllerBase
 {
     private const string XlsxTipus = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -30,6 +31,18 @@ public class OsszesitesController(OsszesitesSzolgaltatas osszesites, LeltarIdosz
         }.Where(s => s is not null));
         var tartalom = OsszesitesExcel.Keszites(idoszak, korzetek, tetelek, szuroLeiras.Length == 0 ? "nincs" : szuroLeiras);
         return File(tartalom, XlsxTipus, $"leltar_{idoszakId}_tetelek.xlsx");
+    }
+
+    /// <summary>Leltárjegyzőkönyv PDF-ben; csak lezárt időszakról (409), a generálás naplózódik.</summary>
+    [HttpGet("jegyzokonyv.pdf")]
+    [Authorize(Roles = Jogosultsagok.LeltarKezeles)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, "application/pdf")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Jegyzokonyv(long idoszakId, CancellationToken ct)
+    {
+        var (tartalom, azonosito) = await jegyzokonyv.KeszitesAsync(idoszakId, User, ct);
+        return File(tartalom, "application/pdf", $"{azonosito}.pdf");
     }
 
     [HttpGet("osszevetes")]

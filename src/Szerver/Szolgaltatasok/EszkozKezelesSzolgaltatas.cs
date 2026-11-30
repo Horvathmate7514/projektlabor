@@ -124,6 +124,112 @@ public class EszkozKezelesSzolgaltatas(LeltarDbContext db, KorzetJogosultsag jog
         return await HozzarendelesekAsync(eszkozId, ct);
     }
 
+    /// <summary>Új eszköz kézi felvitele aktív állapotban (11. alkalom). A létrehozást az audit napló rögzíti.</summary>
+    public async Task<long> FelvetelAsync(EszkozAdatok adatok, ClaimsPrincipal felhasznalo, CancellationToken ct)
+    {
+        var felhasznaloId = felhasznalo.FelhasznaloId();
+        db.AktualisFelhasznaloId ??= felhasznaloId;
+        var kodok = await AdatokEllenorzeseAsync(adatok, null, ct);
+        var aktiv = await db.EszkozAllapotok.Where(a => !a.Megszunt).OrderBy(a => a.Sorrend).Select(a => a.Id).FirstAsync(ct);
+
+        var eszkoz = new Eszkoz
+        {
+            EszkozAllapotId = aktiv,
+            Letrehozva = Most(),
+            LetrehoztaId = felhasznaloId,
+            Kodok = kodok.Select(k => new EszkozKod { KodTipusId = k.KodTipusId, Ertek = k.Ertek, ErtekNorm = k.Norm }).ToList(),
+        };
+        Alapadatok(eszkoz, adatok);
+        db.Eszkozok.Add(eszkoz);
+        await db.SaveChangesAsync(ct);
+        return eszkoz.Id;
+    }
+
+    /// <summary>
+    /// Az alapadatok és a kódok módosítása. A listából kimaradt kód nem törlődik, csak inaktív lesz (D-001), így a
+    /// régi címkével végzett leolvasások is visszakereshetők maradnak; egy korábbi kód újra felvéve újraaktiválódik.
+    /// </summary>
+    public async Task ModositasAsync(long eszkozId, EszkozAdatok adatok, ClaimsPrincipal felhasznalo, CancellationToken ct)
+    {
+        var eszkoz = await EszkozAsync(eszkozId, felhasznalo, ct);
+        if (adatok.Verzio is { } verzio)
+        {
+            // Optimista zárolás (D-052): az SQL Server a régi RowVersionnel nem talál sort, ez 409.
+            byte[] ertek;
+            try { ertek = Convert.FromBase64String(verzio); }
+            catch (FormatException) { throw UzletiHiba.Hibas("Érvénytelen verzió."); }
+            if (!ertek.SequenceEqual(eszkoz.RowVersion))
+                throw UzletiHiba.Utkozes("Az eszközt időközben más módosította. Frissítsd a nézetet, és próbáld újra.");
+            db.Entry(eszkoz).Property(e => e.RowVersion).OriginalValue = ertek;
+        }
+        var kodok = await AdatokEllenorzeseAsync(adatok, eszkozId, ct);
+        await db.Entry(eszkoz).Collection(e => e.Kodok).LoadAsync(ct);
+
+        Alapadatok(eszkoz, adatok);
+        foreach (var regi in eszkoz.Kodok)
+            regi.Aktiv = kodok.Any(k => k.KodTipusId == regi.KodTipusId && k.Norm == regi.ErtekNorm);
+        foreach (var uj in kodok.Where(k => !eszkoz.Kodok.Any(r => r.KodTipusId == k.KodTipusId && r.ErtekNorm == k.Norm)))
+            eszkoz.Kodok.Add(new EszkozKod { KodTipusId = uj.KodTipusId, Ertek = uj.Ertek, ErtekNorm = uj.Norm });
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static void Alapadatok(Eszkoz eszkoz, EszkozAdatok adatok)
+    {
+        eszkoz.Megnevezes = adatok.Megnevezes.Trim();
+        eszkoz.LeltarkorzetId = adatok.LeltarkorzetId;
+        eszkoz.EszkozTipusId = adatok.EszkozTipusId;
+        eszkoz.ElvartMennyiseg = adatok.ElvartMennyiseg;
+        eszkoz.MennyisegiEgyseg = Ures(adatok.MennyisegiEgyseg);
+        eszkoz.Ertek = adatok.Ertek;
+        eszkoz.BeszerzesDatuma = adatok.BeszerzesDatuma;
+        eszkoz.Megjegyzes = Ures(adatok.Megjegyzes);
+    }
+
+    private static string? Ures(string? szoveg) => string.IsNullOrWhiteSpace(szoveg) ? null : szoveg.Trim();
+
+    private async Task<List<(long KodTipusId, string Ertek, string Norm)>> AdatokEllenorzeseAsync(
+        EszkozAdatok adatok, long? eszkozId, CancellationToken ct)
+    {
+        var megnevezes = adatok.Megnevezes?.Trim() ?? "";
+        if (megnevezes.Length is 0 or > EszkozAdatok.MaxMegnevezesHossz)
+            throw UzletiHiba.Hibas($"A megnevezés kötelező, legfeljebb {EszkozAdatok.MaxMegnevezesHossz} karakter.");
+        if (adatok.ElvartMennyiseg < 1)
+            throw UzletiHiba.Hibas("Az elvárt mennyiség legalább 1.");
+        if (adatok.Ertek < 0)
+            throw UzletiHiba.Hibas("Az érték nem lehet negatív.");
+        if (Ures(adatok.MennyisegiEgyseg) is { Length: > 20 })
+            throw UzletiHiba.Hibas("A mennyiségi egység legfeljebb 20 karakter.");
+        if (Ures(adatok.Megjegyzes) is { Length: > 1000 })
+            throw UzletiHiba.Hibas("A megjegyzés legfeljebb 1000 karakter.");
+        if (!await db.Leltarkorzetek.AnyAsync(k => k.Id == adatok.LeltarkorzetId && k.Aktiv, ct))
+            throw UzletiHiba.Hibas("A kiválasztott leltárkörzet nem létezik vagy nem aktív.");
+        if (adatok.EszkozTipusId is { } tipusId && !await db.EszkozTipusok.AnyAsync(t => t.Id == tipusId && t.Aktiv, ct))
+            throw UzletiHiba.Hibas("A kiválasztott eszköztípus nem létezik vagy nem aktív.");
+
+        var kodok = (adatok.Kodok ?? [])
+            .Select(k => (k.KodTipusId, Ertek: k.Ertek?.Trim() ?? "", Norm: BeolvasasSzolgaltatas.Normalizal(k.Ertek)))
+            .ToList();
+        if (kodok.Count == 0)
+            throw UzletiHiba.Hibas("Legalább egy azonosító kód kötelező, különben az eszköz nem leltározható.");
+        if (kodok.Any(k => k.Ertek.Length is 0 or > EszkozAdatok.MaxKodHossz))
+            throw UzletiHiba.Hibas($"A kód nem lehet üres, és legfeljebb {EszkozAdatok.MaxKodHossz} karakter.");
+        if (kodok.Select(k => k.Norm).Distinct().Count() != kodok.Count)
+            throw UzletiHiba.Hibas("Ugyanaz a kód kétszer szerepel.");
+        var tipusok = kodok.Select(k => k.KodTipusId).Distinct().ToList();
+        if (await db.KodTipusok.CountAsync(t => tipusok.Contains(t.Id) && t.Aktiv, ct) != tipusok.Count)
+            throw UzletiHiba.Hibas("Ismeretlen vagy inaktív kódtípus.");
+
+        // Egy aktív kód csak egy eszközé lehet, különben a beolvasás nem egyértelmű (kiírás 5. pont).
+        var normak = kodok.Select(k => k.Norm).ToList();
+        var foglalt = await db.EszkozKodok
+            .Where(k => k.Aktiv && normak.Contains(k.ErtekNorm) && k.EszkozId != eszkozId)
+            .Select(k => k.Ertek).FirstOrDefaultAsync(ct);
+        if (foglalt is not null)
+            throw UzletiHiba.Utkozes($"A(z) „{foglalt}” kód már egy másik eszközhöz tartozik.");
+        return kodok;
+    }
+
     private DateTime Most() => Idopontok.Ezredre(ido.GetUtcNow().UtcDateTime);
 
     private async Task<Eszkoz> EszkozAsync(long eszkozId, ClaimsPrincipal felhasznalo, CancellationToken ct)

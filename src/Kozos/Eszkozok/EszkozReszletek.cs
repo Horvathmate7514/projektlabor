@@ -12,6 +12,7 @@ public sealed record EszkozReszletek(
     decimal? Ertek,
     DateOnly? BeszerzesDatuma,
     string? Megjegyzes,
-    IReadOnlyList<EszkozKodAdat> Kodok);
+    IReadOnlyList<EszkozKodAdat> Kodok,
+    string? Verzio = null);
 
 public sealed record EszkozKodAdat(string KodTipus, string Ertek, bool Aktiv);

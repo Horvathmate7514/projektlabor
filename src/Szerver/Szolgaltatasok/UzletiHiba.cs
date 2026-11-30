@@ -24,6 +24,9 @@ public class UzletiHibaSzuro(ProblemDetailsFactory problemDetails) : IExceptionF
             UzletiHiba h => (h.Statusz, h.Message),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict,
                 "Az adatot időközben más módosította. Frissítsd a nézetet, és próbáld újra."),
+            // Párhuzamos mentésnél az egyedi index (pl. aktív kód) dönt; az ütközés 409, nem 500.
+            DbUpdateException { InnerException: Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 } } =>
+                (StatusCodes.Status409Conflict, "Az adat ütközik egy már rögzített értékkel (pl. a kód foglalt). Frissítsd a nézetet."),
             _ => (0, ""),
         };
         if (statusz == 0)
