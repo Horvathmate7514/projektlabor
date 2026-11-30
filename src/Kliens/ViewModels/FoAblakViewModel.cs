@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Leltarkezelo.Client.Szolgaltatasok;
 using LeltarKezelo.Kozos.Auth;
+using Leltarkezelo.Client.Views.Kezeles;
 
 namespace Leltarkezelo.Client.ViewModels;
 
@@ -19,6 +20,8 @@ public sealed partial class FoAblakViewModel : ObservableObject
     private readonly Func<LeltarozasViewModel> _leltarozas;
     private readonly Func<EszkozokViewModel> _eszkozok;
     private readonly Func<ImportViewModel> _import;
+    private readonly Func<IdoszakokViewModel> _idoszakok;
+    private readonly Func<LeolvasasiNaploViewModel> _naplo;
     private readonly DispatcherTimer _allapotFigyelo = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public FoAblakViewModel(
@@ -27,12 +30,16 @@ public sealed partial class FoAblakViewModel : ObservableObject
         BejelentkezesViewModel bejelentkezes,
         Func<LeltarozasViewModel> leltarozas,
         Func<EszkozokViewModel> eszkozok,
-        Func<ImportViewModel> import)
+        Func<ImportViewModel> import,
+        Func<IdoszakokViewModel> idoszakok,
+        Func<LeolvasasiNaploViewModel> naplo)
     {
         _api = api;
         _leltarozas = leltarozas;
         _eszkozok = eszkozok;
         _import = import;
+        _idoszakok = idoszakok;
+        _naplo = naplo;
         Munkamenet = munkamenet;
         Bejelentkezes = bejelentkezes;
 
@@ -85,24 +92,21 @@ public sealed partial class FoAblakViewModel : ObservableObject
         Munkamenet.Belepes(valasz);
 
         Menu.Clear();
-        Menu.Add(new MenuPont("Áttekintés", new KesobbViewModel("Áttekintés", "9. alkalom, az összehasonlítással együtt",
-            "A nyitott leltáridőszak állása egy pillantással.",
-            ["Előrehaladás körzetenként (beolvasott / elvárt tétel)", "A saját mai beolvasások száma",
-             "Az utolsó eltérések: ismeretlen kód, más körzet, többlet"]), Kesobb: true));
+        Menu.Add(new MenuPont("Áttekintés / riportok", new FunkcioViewModel("Leltáreredmények és riportok", () => new EredmenyekOldal(_api, Munkamenet))));
         var leltarozas = new MenuPont("Leltározás", _leltarozas());
         Menu.Add(leltarozas);
+        Menu.Add(new MenuPont("Leltáridőszakok", new FunkcioViewModel("Leltáridőszakok", () => new IdoszakokOldal(_api, Munkamenet))));
+        if (Munkamenet.Leltarozhat)
+            Menu.Add(new MenuPont("Leolvasási napló", new FunkcioViewModel("Leolvasási napló", () => new LeolvasasiNaploOldal(_api, Munkamenet))));
         var eszkozok = new MenuPont("Eszközök", _eszkozok());
         Menu.Add(eszkozok);
-        Menu.Add(new MenuPont("Összehasonlítás", new KesobbViewModel("Összehasonlítás", "9. alkalom",
-            "A leltár eredményének összevetése a nyitáskori elvárt állománnyal.",
-            ["Hiányzó, többlet és más körzetben talált eszközök", "Szűrés időszakra, körzetre és eltéréstípusra",
-             "Eltérések exportja Excelbe"]), Kesobb: true));
+        Menu.Add(new MenuPont("Időszakok összevetése", new FunkcioViewModel("Leltáridőszakok összevetése", () => new OsszevetesOldal(_api, Munkamenet))));
         Menu.Add(new MenuPont("Import", _import()));
-        Menu.Add(new MenuPont("Riportok", new KesobbViewModel("Riportok", "11. alkalom",
-            "Előre összeállított kimutatások Excelbe.",
-            ["Hiányzó eszközök körzetenként", "Mennyiségi eltérések", "Más körzetből előkerült eszközök",
-             "Helyiségenkénti leltárlista", "Felelős személy szerinti lista", "Eszközállapotok és változástörténet"]),
-            Kesobb: true));
+        if (Munkamenet.Importalhat)
+        {
+            Menu.Add(new MenuPont("Törzsadatok", new FunkcioViewModel("Törzsadatok kezelése", () => new TorzsadatOldal(_api, Munkamenet))));
+            Menu.Add(new MenuPont("Auditnapló", new FunkcioViewModel("Adatmódosítások naplója", () => new AuditOldal(_api, Munkamenet))));
+        }
 
         KivalasztottMenu = Munkamenet.Leltarozhat ? leltarozas : eszkozok;
     }

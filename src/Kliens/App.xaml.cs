@@ -23,7 +23,7 @@ public partial class App : Application
             .AddJsonFile("appsettings.json", optional: true)
             .AddJsonFile("appsettings.Local.json", optional: true)
             .Build();
-        var szerverCim = beallitasok["Szerver:Cim"] ?? "http://localhost:5000/";
+        var szerverCim = beallitasok["Szerver:Cim"] ?? "http://localhost:5080/";
 
         _szolgaltatasok = Szolgaltatasok(new Uri(szerverCim.EndsWith('/') ? szerverCim : szerverCim + "/"));
 
@@ -50,9 +50,13 @@ public partial class App : Application
         s.AddTransient<LeltarozasViewModel>();
         s.AddTransient<EszkozokViewModel>();
         s.AddTransient<ImportViewModel>();
+        s.AddTransient<IdoszakokViewModel>();
+        s.AddTransient<LeolvasasiNaploViewModel>();
         s.AddTransient<Func<LeltarozasViewModel>>(sp => sp.GetRequiredService<LeltarozasViewModel>);
         s.AddTransient<Func<EszkozokViewModel>>(sp => sp.GetRequiredService<EszkozokViewModel>);
         s.AddTransient<Func<ImportViewModel>>(sp => sp.GetRequiredService<ImportViewModel>);
+        s.AddTransient<Func<IdoszakokViewModel>>(sp => sp.GetRequiredService<IdoszakokViewModel>);
+        s.AddTransient<Func<LeolvasasiNaploViewModel>>(sp => sp.GetRequiredService<LeolvasasiNaploViewModel>);
         return s.BuildServiceProvider();
     }
 

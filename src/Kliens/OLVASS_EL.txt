@@ -1,0 +1,67 @@
+FRONTEND – 2026. NOVEMBER 30.
+
+A változtatások kizárólag az src/Kliens könyvtárban vannak.
+A szerver, a közös DTO-k, a migrációk és a szervertesztek forrásai változatlanok.
+Az új felületek a már meglévő ApiUtvonalak és DTO-k alapján kommunikálnak.
+
+Indítás:
+- A backendnek futnia kell. Alapértelmezett klienscím: http://localhost:5080/.
+- Inditas.cmd, vagy dotnet run --project src/Kliens.
+- Eltérő címhez a kliens appsettings.Local.json fájlja használható.
+
+Funkciók:
+- Áttekintés / riportok: körzetösszesítő, szűrt leltáreredmény, lapozás,
+  Excel-mentés, lezárt leltár PDF-jegyzőkönyve, utólagos elvárt tétel felvétele.
+- Leltáridőszakok: listázás, állapotszűrés, létrehozás, megnyitás, lezárás.
+- Leolvasási napló: korábbi időszakok, körzet, saját/összes jogosult leolvasás,
+  sztornózottak, lapozás, indokolt sztornó és kiegészítő-ellenőrzés.
+- Eszközök: új eszköz; kijelölt eszköz teljes adatlapja, szerkesztése, kódjai,
+  állapotváltása, helye, felelőse, típusa, története, korábbi időpontbeli állapota,
+  kiegészítőinek felvétele és kapcsolatuk lezárása.
+- További eszközszűrők: időszak, kódtípus, megszűnés, érték és dátum, rendezés.
+- Időszakok összevetése: változástípus, csak változások, számlálók és lapozás.
+- Törzsadatok: helyiségek, felelősök, típusok és szülőtípusok felvétele,
+  szerkesztése, aktiválása/inaktiválása.
+- Auditnapló: entitás, rekord, felhasználó és dátum szerinti szűrés, régi/új értékek.
+- Import: kézi oszlop-hozzárendelés, felismert fejlécek átvétele, automatikus
+  felismerés visszaállítása, státuszszűrős és lapozható importnapló.
+- Táblázatok jobb gombos menüje: megjelenő oszlopok kiválasztása.
+
+A módosító műveletek Admin/Leltárfelelős szerepkörrel láthatók.
+A napló és a leltározás Admin/Leltárfelelős/Leltározó számára érhető el.
+A további hozzáférési szabályokat a meglévő backend ellenőrzi.
+Az alapadatok szerkesztése a kapott Verzio mezőt is visszaküldi.
+
+Megvalósítás:
+- A meglévő MVVM navigáció FunkcioViewModel-lel fogadja az új WPF kezelőoldalakat.
+- A Views/Kezeles vezérlők kezelik az űrlapokat és a felületi eseményeket.
+- Az API-hívások és a közös hibakezelés az ApiKliens-ben maradnak.
+- Az üzleti állapotokat, mennyiségeket, előzményeket és jogosultságokat nem
+  számolja újra a kliens; a szerver eredményét jeleníti meg.
+
+Ellenőrzés:
+- dotnet build src/Kliens
+- dotnet build src/Kliens/Ellenorzes/Frontend.Ellenorzes.csproj
+- dotnet run --project src/Kliens/Ellenorzes/Frontend.Ellenorzes.csproj
+Az ellenőrzőprogram HTTP-szerializációt, szűrőket, verziós mentést,
+bináris letöltést, hibakezelést, szerepköröket és párhuzamos foglaltságot vizsgál.
+A két projekt lefordult 0 hibával és 0 figyelmeztetéssel. Ezen a gépen az
+ellenőrzőprogram futtatását a Windows alkalmazásvezérlése letiltotta; ez a
+tesztfuttatás nem számít sikeresnek, és a házirendet nem módosítottuk.
+A végső újraindításkor a Windows a kliens DLL-jének betöltését is letiltotta
+(0x800711C7). Ezért a végső build jelenleg ezen a gépen nem indult el.
+A felsorolt felületi próbák a fejlesztés közben sikeresen futó buildekkel
+történtek. A tiltás feloldásához a Windows alkalmazásvezérlési szabályait
+az arra jogosult rendszergazdának kell rendeznie; védelmet nem kapcsoltunk ki.
+
+A működési próbák külön ProjektlaborFrontendTeszt adatbázissal, a backend
+változatlan példányával történtek. Felületről ellenőrizve: időszak létrehozása,
+nyitása és lezárása; eszköz létrehozása és szerkesztése; hely, felelős és típus
+mentése; állapotváltás; tartozék felvétele és közvetlen ellenőrzése; törzsadatok
+felvétele; kézi oszlop-hozzárendeléses próbafuttatás; szerepkör szerinti menük.
+Valódi API-val ellenőrizve: összesítés, összevetés, történet, korábbi állapot,
+lapozott naplók, Excel- és PDF-válasz. Az eredeti demóadatbázist a próbamentések
+nem módosították. A tesztadatbázis az ismételhetőséghez megmaradt.
+
+Nem került be nem létező backendhez tartozó felület: felhasználó- és
+körzetadminisztráció, kamerakezelés, címkeív-generálás vagy új riportvégpont.

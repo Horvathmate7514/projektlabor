@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Remove="Ellenorzes\**\*.cs" />
+    <EmbeddedResource Remove="Ellenorzes\**\*" />
+    <None Remove="Ellenorzes\bin\**\*;Ellenorzes\obj\**\*" />
     <ProjectReference Include="..\Kozos\LeltarKezelo.Kozos.csproj" />
   </ItemGroup>
   <ItemGroup>
