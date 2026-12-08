@@ -97,7 +97,7 @@ A kiírás szerint az 1. alkalmon **még nincs program és nincs dokumentáció*
 | [12_alkalom/02_Cimkeiv.md](12_alkalom/02_Cimkeiv.md) | 12. alkalom: címkeív PDF-ben (kiegészítő funkció B), eszköz- és helyiségcímke, belső kód |
 | [13_alkalom/01_Teszteles_veglegesites_szerver.md](13_alkalom/01_Teszteles_veglegesites_szerver.md) | 13. alkalom, szerveroldal: optimista zárolás, hibás esetek tesztjei, futtatás SQL Serverrel |
 | [13_alkalom/02_Valodi_listak_es_teszteles.md](13_alkalom/02_Valodi_listak_es_teszteles.md) | 13. alkalom: a valódi forráslisták importja, a tesztkészlet és az ellenőrző szkript összefoglalása |
-| [14_alkalom/](14_alkalom/) | Záróbemutató: Horváth Máté és Kiss Barnabás fejezetei (docx), saját diák és előadói szöveg |
+| [14_alkalom/](14_alkalom/) | Záróbemutató: a csoport közös diasora (`Prezentacio/Zaro_prezentacio.pptx`) és előadói szövege, Horváth Máté és Kiss Barnabás fejezetei (docx), saját diák |
 
 ## Forráskód
 
