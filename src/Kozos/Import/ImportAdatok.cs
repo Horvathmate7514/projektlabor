@@ -20,6 +20,8 @@ public enum ImportMezo
     EszkozTipus,
     FelelosSzemely,
     Megjegyzes,
+    /// <summary>SAP alszám: a 0-tól eltérő alszám a SAP szám része lesz (3027093 + 1 → 3027093-0001, D-053).</summary>
+    Alszam,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<ImportSorAllapot>))]
@@ -57,6 +59,7 @@ public static class ImportMezok
         ImportMezo.EszkozTipus => "Eszköztípus",
         ImportMezo.FelelosSzemely => "Felelős személy",
         ImportMezo.Megjegyzes => "Megjegyzés",
+        ImportMezo.Alszam => "Alszám",
         _ => mezo.ToString(),
     };
 }
@@ -103,7 +106,8 @@ public sealed record ImportElemzes(
     ImportOsszesites Osszesites,
     IReadOnlyList<ImportSorOsszegzes> Sorok,
     int ForrasbanNemSzereploDarab,
-    IReadOnlyList<ForrasbanNemSzereploEszkoz> ForrasbanNemSzereplok);
+    IReadOnlyList<ForrasbanNemSzereploEszkoz> ForrasbanNemSzereplok,
+    int KihagyottOsszegsorok = 0);
 
 public sealed record ImportEredmeny(
     long ImportFutasId,

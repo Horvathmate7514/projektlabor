@@ -110,7 +110,7 @@ public class SqlServerTesztek(SqlServerAdatbazis adatbazis) : IClassFixture<SqlS
 
         Assert.Equal(3, halmazok.Count);
         Assert.Equal(15, halmazok[0].Count);
-        Assert.Equal(15, halmazok[2].Count);
+        Assert.Equal(18, halmazok[2].Count);
         Assert.All(halmazok[0].Concat(halmazok[2]), sor => Assert.True(Szoveg(sor, "Eredmeny") == "MEGFELELT", Szoveg(sor, "Ellenorzes")));
     }
 
@@ -370,5 +370,36 @@ public class SqlServerTortenetTesztek(SqlServerAdatbazis adatbazis) : IClassFixt
         Assert.Equal("LETREHOZAS", Assert.Single(naplo.Elemek).Muvelet);
         await SqlServerTesztek.SzkriptMegfelelAsync(adatbazis);
         await SqlServerTesztek.EgyezikAzSqlSzamitassalAsync(adatbazis);
+    }
+}
+
+/// <summary>
+/// Az oktatótól kapott két SAP-eszközlista importja valódi SQL Serveren, a demóadatok mellé (D-053):
+/// a szűrt egyedi indexek és a kiegészítő-kapcsolatok után is minden ellenőrzési pont megfelel.
+/// </summary>
+public class SqlServerForrasListaTesztek(SqlServerAdatbazis adatbazis) : IClassFixture<SqlServerAdatbazis>
+{
+    [SqlServerFact]
+    public async Task A_ket_lista_importja_utan_megfelel_az_ellenorzo_szkript()
+    {
+        await using var db = adatbazis.Kontextus();
+        // A két telephely-körzet a demóadatok része (db/demoadatok.sql).
+
+        var elso = await ImportAsync(db, "261 lista_20260909 (1).XLSX");
+        db.ChangeTracker.Clear();
+        var masodik = await ImportAsync(db, "262 lista_20260909.XLSX");
+        db.ChangeTracker.Clear();
+        var ujra = await ImportAsync(db, "261 lista_20260909 (1).XLSX");
+
+        Assert.Equal((ImportStatusz.Sikeres, 1089), (elso.Statusz, elso.Uj));
+        Assert.Equal((ImportStatusz.Reszleges, 2526, 5), (masodik.Statusz, masodik.Uj, masodik.Hibas));
+        Assert.Equal((0, 1089), (ujra.Uj, ujra.Valtozatlan));
+        await SqlServerTesztek.SzkriptMegfelelAsync(adatbazis);
+    }
+
+    private static async Task<ImportEredmeny> ImportAsync(LeltarDbContext db, string fajlnev)
+    {
+        await using var fajl = File.OpenRead(SqlServerAdatbazis.RepoUt(Path.Combine("db", "minta", fajlnev)));
+        return await new ImportSzolgaltatas(db, TimeProvider.System).VegrehajtasAsync(fajl, fajlnev, 2, null, default);
     }
 }

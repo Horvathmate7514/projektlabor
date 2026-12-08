@@ -24,6 +24,14 @@ public sealed partial class ApiKliens
         return await valasz.Content.ReadAsByteArrayAsync(ct);
     }
 
+    /// <summary>POST JSON-kéréssel előállított fájl (pl. címkeív PDF) letöltése.</summary>
+    public async Task<byte[]> FajlKeresAsync(string utvonal, object adat, CancellationToken ct = default)
+    {
+        using var keres = new HttpRequestMessage(HttpMethod.Post, utvonal) { Content = JsonContent.Create(adat, options: Json) };
+        using var valasz = await KuldesAsync(keres, bejelentkezes: false, ct);
+        return await valasz.Content.ReadAsByteArrayAsync(ct);
+    }
+
     private static string SzuroParameterek(object? szuro)
     {
         if (szuro is null) return "";

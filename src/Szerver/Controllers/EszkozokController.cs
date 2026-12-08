@@ -16,6 +16,21 @@ public class EszkozokController(EszkozSzolgaltatas eszkozok, EszkozKezelesSzolga
     public Task<LapozottLista<EszkozListaElem>> Listazas([FromQuery] EszkozSzuro szuro, CancellationToken ct) =>
         eszkozok.ListazasAsync(szuro, User, ct);
 
+    /// <summary>Eszközriport Excelben a lista szűrőivel, a megadott csoportosítás szerint (D-054); a láthatóság a listáéval azonos.</summary>
+    [HttpGet("riport.xlsx")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, XlsxTipus)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Riport(
+        [FromQuery] EszkozSzuro szuro, [FromServices] TimeProvider ido, CancellationToken ct,
+        [FromQuery] EszkozRiportCsoport csoport = EszkozRiportCsoport.Helyiseg)
+    {
+        var (sorok, szuroLeiras) = await eszkozok.RiportAsync(szuro, csoport, User, ct);
+        var tartalom = EszkozRiportExcel.Keszites(csoport, sorok, szuroLeiras, ido.GetUtcNow().UtcDateTime);
+        return File(tartalom, XlsxTipus, $"eszkozriport_{csoport.ToString().ToLowerInvariant()}.xlsx");
+    }
+
+    private const string XlsxTipus = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     [HttpGet("{id:long}")]
     [ProducesResponseType<EszkozReszletek>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

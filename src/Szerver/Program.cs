@@ -69,6 +69,7 @@ builder.Services.AddScoped<EszkozKezelesSzolgaltatas>();
 builder.Services.AddScoped<KiegeszitoSzolgaltatas>();
 builder.Services.AddScoped<TortenetSzolgaltatas>();
 builder.Services.AddScoped<JegyzokonyvSzolgaltatas>();
+builder.Services.AddScoped<CimkeSzolgaltatas>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers(o => o.Filters.Add<UzletiHibaSzuro>());

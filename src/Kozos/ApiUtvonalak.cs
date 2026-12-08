@@ -20,6 +20,10 @@ public static class ApiUtvonalak
     public const string HelyisegKezeles = "api/helyisegek/kezeles";
     public const string EszkozTipusKezeles = "api/eszkoztipusok/kezeles";
     public const string FelelosKezeles = "api/felelosok/kezeles";
+    public const string LeltarkorzetKezeles = "api/leltarkorzetek/kezeles";
+    public const string EszkozRiport = "api/eszkozok/riport.xlsx";
+    public const string EszkozCimkek = "api/cimkek/eszkozok";
+    public const string HelyisegCimkek = "api/cimkek/helyisegek";
 
     public static string Nyitas(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/nyitas";
     public static string Lezaras(long idoszakId) => $"{LeltarIdoszakok}/{idoszakId}/lezaras";
@@ -37,6 +41,7 @@ public static class ApiUtvonalak
     public static string Helyiseg(long id) => $"{Helyisegek}/{id}";
     public static string EszkozTipus(long id) => $"{EszkozTipusok}/{id}";
     public static string Felelos(long id) => $"{Felelosok}/{id}";
+    public static string Leltarkorzet(long id) => $"{Leltarkorzetek}/{id}";
     public static string Eszkoz(long eszkozId) => $"{Eszkozok}/{eszkozId}";
     public static string EszkozHozzarendelesek(long eszkozId) => $"{Eszkozok}/{eszkozId}/hozzarendelesek";
     public static string EszkozHely(long eszkozId) => $"{Eszkozok}/{eszkozId}/hely";

@@ -57,12 +57,13 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         }
 
         int uj = 0, frissitett = 0, valtozatlan = 0, kihagyott = 0;
+        var ujEszkozok = new Dictionary<string, Eszkoz>();
         foreach (var sor in terv.Sorok)
         {
             switch (sor.Allapot)
             {
                 case ImportSorAllapot.Uj:
-                    UjEszkoz(sor, aktivAllapot, felhasznaloId, most, UjFelelos);
+                    ujEszkozok[ImportErtekek.KodNorm(sor.Sap!)] = UjEszkoz(sor, aktivAllapot, felhasznaloId, most, UjFelelos);
                     uj++;
                     break;
                 case ImportSorAllapot.Modositott when beallitasok.FrissitesekAlkalmazasa:
@@ -76,6 +77,17 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
                     valtozatlan++;
                     break;
             }
+        }
+
+        // Az alszámos új eszköz a 0-s alszámú főeszköz kiegészítője lesz (D-053); a főeszköz lehet új vagy már meglévő.
+        foreach (var sor in terv.Sorok.Where(s => s.Allapot == ImportSorAllapot.Uj && s.FoSap is not null))
+        {
+            var fo = ImportErtekek.KodNorm(sor.FoSap!);
+            var kiegeszito = ujEszkozok[ImportErtekek.KodNorm(sor.Sap!)];
+            if (ujEszkozok.TryGetValue(fo, out var ujFo))
+                db.Kiegeszitok.Add(new Kiegeszito { FoEszkoz = ujFo, KiegeszitoEszkoz = kiegeszito, ErvenyesTol = most });
+            else if (terv.Adatok.Kodok.TryGetValue(fo, out var meglevoFo) && meglevoFo.KodTipusId == KodTipusok.SapSzam)
+                db.Kiegeszitok.Add(new Kiegeszito { FoEszkozId = meglevoFo.EszkozId, KiegeszitoEszkoz = kiegeszito, ErvenyesTol = most });
         }
 
         var o = terv.Elemzes.Osszesites;
@@ -124,10 +136,13 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         var tabla = ExcelOlvaso.Beolvasas(fajl, beallitasok);
         var adatok = await AdatokBetoltese(tabla, ct);
 
-        var sorok = tabla.Sorok.Select(s => SorFeldolgozasa(s, adatok)).ToList();
+        // A SAP-eszközlista minden eszköze után részösszeg-sor áll, a végén végösszeg: ezek nem tételek (D-053).
+        var osszegsorok = tabla.Sorok.Count(Osszegsor);
+        var sorok = tabla.Sorok.Where(s => !Osszegsor(s)).Select(s => SorFeldolgozasa(s, adatok)).ToList();
         FajlonBeluliUtkozesek(sorok);
         foreach (var sor in sorok)
             Besorolas(sor, adatok);
+        FoeszkozEllenorzes(sorok, adatok);
 
         var lefedettSap = sorok.Where(s => s.Sap is not null).Select(s => ImportErtekek.KodNorm(s.Sap!)).ToHashSet();
         var nemSzereplok = adatok.AktivSapok
@@ -154,9 +169,10 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
                 sorok.Sum(s => s.Uzenetek.Count(u => u.Sulyossag == UzenetSulyossag.Figyelmeztetes))),
             osszegzes,
             nemSzereplok.Count,
-            nemSzereplok.Take(MaxNemSzereploLista).ToList());
+            nemSzereplok.Take(MaxNemSzereploLista).ToList(),
+            osszegsorok);
 
-        return new Terv(tabla, sorok, elemzes);
+        return new Terv(tabla, sorok, elemzes, adatok);
     }
 
     private async Task<Adatok> AdatokBetoltese(ExcelTabla tabla, CancellationToken ct)
@@ -174,7 +190,7 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
             .ToDictionary(g => g.Key, g => (g.First().EszkozId, g.First().KodTipusId));
 
         var fajlSapjai = tabla.Sorok
-            .Select(s => s.Ertek(ImportMezo.SapSzam)?.KodSzoveg)
+            .Select(SapSzam)
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Select(s => ImportErtekek.KodNorm(s!))
             .ToHashSet();
@@ -226,27 +242,32 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         void Figy(ImportMezo? m, string szoveg, string? ertek = null) =>
             s.Uzenetek.Add(new ImportUzenet(s.Sor, m, UzenetSulyossag.Figyelmeztetes, szoveg, ertek));
 
-        // Kódok: SAP kötelező; a leltári számok ütközése hiba, a gyártási számé csak figyelmeztetés.
+        // Kódok: SAP kötelező; a SAP szám és a leltári szám 1 ütközése hiba, a leltári szám 2 és a gyártási számé
+        // csak figyelmeztetés (D-053). Az írásjel nélküli helykitöltő („-”, „?”) nem kód.
         foreach (var (mezo, tipus) in Kodmezok)
         {
-            if (excel.Ertek(mezo) is not { } e || e.KodSzoveg.Length == 0)
+            if (excel.Ertek(mezo) is not { } e || !e.KodSzoveg.Any(char.IsLetterOrDigit))
             {
                 if (mezo == ImportMezo.SapSzam)
                     Hiba(mezo, "Hiányzó kötelező mező: SAP szám.");
                 continue;
             }
-            var kod = e.KodSzoveg.Trim();
+            var kod = mezo == ImportMezo.SapSzam ? SapSzam(excel)! : e.KodSzoveg.Trim();
+            if (mezo == ImportMezo.SapSzam && kod != e.KodSzoveg.Trim())
+                s.FoSap = e.KodSzoveg.Trim();
             if (kod.Length > MaxKodHossz)
             {
-                if (mezo == ImportMezo.GyartasiSzam)
-                    Figy(mezo, $"A gyártási szám hosszabb {MaxKodHossz} karakternél, kimarad.", kod);
+                if (Lagy(mezo))
+                    Figy(mezo, $"A(z) {ImportMezok.Nev(mezo)} hosszabb {MaxKodHossz} karakternél, kimarad.", kod);
                 else
                     Hiba(mezo, $"A(z) {ImportMezok.Nev(mezo)} legfeljebb {MaxKodHossz} karakter lehet.", kod);
                 continue;
             }
-            if (s.Kodok.Any(k => k.Norm == ImportErtekek.KodNorm(kod)))
+            if (s.Kodok.FirstOrDefault(k => k.Norm == ImportErtekek.KodNorm(kod)) is { } azonos)
             {
-                Figy(mezo, $"A(z) {ImportMezok.Nev(mezo)} megegyezik a sor egy másik kódjával, kimarad.", kod);
+                // A SAP-listában a leltárszám gyakran maga a SAP szám: ez nem eltérés, csak nem kell kétszer felvenni.
+                if (azonos.Mezo != ImportMezo.SapSzam)
+                    Figy(mezo, $"A(z) {ImportMezok.Nev(mezo)} megegyezik a sor egy másik kódjával, kimarad.", kod);
                 continue;
             }
             s.Kodok.Add(new SorKod(mezo, tipus, kod, ImportErtekek.KodNorm(kod)));
@@ -360,14 +381,18 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         foreach (var csoport in elofordulasok)
         {
             var sorszamok = csoport.Select(x => x.Sor.Sor).Distinct().ToList();
+            // Ha csak egy sorban áll SAP szám vagy leltári szám 1, az a kód marad; a többi sor lágy kódja esik ki.
+            var egyKemeny = csoport.Where(x => !Lagy(x.Kod.Mezo)).Select(x => x.Sor.Sor).Distinct().Count() <= 1;
             foreach (var (sor, kod) in csoport)
             {
                 var masik = string.Join(", ", sorszamok.Where(n => n != sor.Sor));
-                if (kod.Mezo == ImportMezo.GyartasiSzam)
+                if (egyKemeny && !Lagy(kod.Mezo))
+                    continue;
+                if (Lagy(kod.Mezo))
                 {
                     sor.Kodok.Remove(kod);
                     sor.Uzenetek.Add(new ImportUzenet(sor.Sor, kod.Mezo, UzenetSulyossag.Figyelmeztetes,
-                        $"A gyártási szám a(z) {masik}. sorban is szerepel; kimarad.", kod.Ertek));
+                        $"A(z) {ImportMezok.Nev(kod.Mezo)} a(z) {masik}. sorban is szerepel; kimarad.", kod.Ertek));
                 }
                 else
                 {
@@ -404,11 +429,11 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
                 }
                 continue;
             }
-            if (kod.Mezo == ImportMezo.GyartasiSzam)
+            if (Lagy(kod.Mezo))
             {
                 s.Kodok.Remove(kod);
                 s.Uzenetek.Add(new ImportUzenet(s.Sor, kod.Mezo, UzenetSulyossag.Figyelmeztetes,
-                    $"A gyártási szám már egy másik eszközhöz tartozik (azonosító: {talalat.EszkozId}); kimarad.", kod.Ertek));
+                    $"A(z) {ImportMezok.Nev(kod.Mezo)} már egy másik eszközhöz tartozik (azonosító: {talalat.EszkozId}); kimarad.", kod.Ertek));
             }
             else
             {
@@ -471,7 +496,7 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
 
     // ---------------------------------------------------------------- végrehajtás
 
-    private void UjEszkoz(SorTerv s, long aktivAllapot, long felhasznaloId, DateTime most, Func<string, FelelosSzemely> ujFelelos)
+    private Eszkoz UjEszkoz(SorTerv s, long aktivAllapot, long felhasznaloId, DateTime most, Func<string, FelelosSzemely> ujFelelos)
     {
         var eszkoz = new Eszkoz
         {
@@ -498,6 +523,7 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
                 Felelos = s.Felelos is null ? ujFelelos(s.UjFelelosNev!) : null!,
                 ErvenyesTol = most,
             });
+        return eszkoz;
     }
 
     private void Frissites(SorTerv s, long felhasznaloId, DateTime most, Func<string, FelelosSzemely> ujFelelos)
@@ -540,6 +566,46 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
 
     private static string Rovidit(string s, int hossz) => s.Length <= hossz ? s : s[..hossz];
 
+    /// <summary>Az ütközése csak figyelmeztetés: a kód kimarad, a sor bekerül.</summary>
+    private static bool Lagy(ImportMezo mezo) => mezo is ImportMezo.GyartasiSzam or ImportMezo.LeltariSzam2;
+
+    /// <summary>Részösszeg- vagy végösszegsor: nincs megnevezése, körzete, alszáma és SAP számon kívüli kódja.</summary>
+    private static bool Osszegsor(ExcelSor s) =>
+        s.Ertek(ImportMezo.Megnevezes) is null && s.Ertek(ImportMezo.Leltarkorzet) is null && s.Ertek(ImportMezo.Alszam) is null
+        && s.Ertek(ImportMezo.LeltariSzam1) is null && s.Ertek(ImportMezo.LeltariSzam2) is null && s.Ertek(ImportMezo.GyartasiSzam) is null;
+
+    /// <summary>A sor SAP száma; 0-tól eltérő alszámnál kiegészítve (3027093 és 1 → 3027093-0001).</summary>
+    private static string? SapSzam(ExcelSor s)
+    {
+        var sap = s.Ertek(ImportMezo.SapSzam)?.KodSzoveg.Trim();
+        return string.IsNullOrEmpty(sap) || s.Ertek(ImportMezo.Alszam) is not { } al || Alszam(al.KodSzoveg) is not { } alszam
+            ? sap
+            : $"{sap}-{alszam}";
+    }
+
+    /// <summary>A 0-tól eltérő alszám négy jegyre kiegészítve (1 → 0001), ahogy a SAP-lista leltárszáma is írja; a 0 nem alszám.</summary>
+    private static string? Alszam(string ertek)
+    {
+        var s = ertek.Trim();
+        if (int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
+            return n == 0 ? null : n.ToString("D4", CultureInfo.InvariantCulture);
+        return s.Length == 0 ? null : s;
+    }
+
+    /// <summary>Az alszámos sor főeszköze a fájlban vagy az adatbázisban: ha nincs meg, a kiegészítő-kapcsolat nem készül el.</summary>
+    private static void FoeszkozEllenorzes(List<SorTerv> sorok, Adatok adatok)
+    {
+        var fajlban = sorok.Where(s => s.Allapot != ImportSorAllapot.Hibas && s.Sap is not null)
+            .Select(s => ImportErtekek.KodNorm(s.Sap!)).ToHashSet();
+        foreach (var s in sorok.Where(s => s.Allapot == ImportSorAllapot.Uj && s.FoSap is not null))
+        {
+            var fo = ImportErtekek.KodNorm(s.FoSap!);
+            if (!fajlban.Contains(fo) && !(adatok.Kodok.TryGetValue(fo, out var t) && t.KodTipusId == KodTipusok.SapSzam))
+                s.Uzenetek.Add(new ImportUzenet(s.Sor, ImportMezo.Alszam, UzenetSulyossag.Figyelmeztetes,
+                    $"Az alszám főeszköze ({s.FoSap}) nem szerepel sem a fájlban, sem az adatbázisban; kiegészítőként nem kapcsolódik.", s.FoSap));
+        }
+    }
+
     // ---------------------------------------------------------------- belső típusok
 
     private sealed record SorKod(ImportMezo Mezo, long Tipus, string Ertek, string Norm);
@@ -563,6 +629,8 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         public List<MezoValtozas> Valtozasok { get; } = [];
         public ImportSorAllapot Allapot { get; set; }
         public string? Sap { get; set; }
+        /// <summary>Alszámos sornál a főeszköz SAP száma (az alszám nélkül).</summary>
+        public string? FoSap { get; set; }
         public string? Megnevezes { get; set; }
         public Leltarkorzet? Korzet { get; set; }
         public int? Mennyiseg { get; set; }
@@ -576,7 +644,7 @@ public class ImportSzolgaltatas(LeltarDbContext db, TimeProvider ido)
         public Eszkoz? Meglevo { get; set; }
     }
 
-    private sealed record Terv(ExcelTabla Tabla, List<SorTerv> Sorok, ImportElemzes Elemzes)
+    private sealed record Terv(ExcelTabla Tabla, List<SorTerv> Sorok, ImportElemzes Elemzes, Adatok Adatok)
     {
         public string Fejlec(ImportMezo mezo) =>
             Tabla.Oszlopok.FirstOrDefault(o => o.Mezo == mezo)?.Fejlec ?? ImportMezok.Nev(mezo);

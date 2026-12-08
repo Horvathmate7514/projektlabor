@@ -15,16 +15,18 @@ public static partial class ImportErtekek
         var t = new Dictionary<string, ImportMezo>();
         void Add(ImportMezo m, params string[] nevek) { foreach (var n in nevek) t[NormalFejlec(n)] = m; }
 
-        Add(ImportMezo.SapSzam, "SAP szám", "SAP", "SAP azonosító", "Eszközszám", "SAP eszközszám");
-        Add(ImportMezo.LeltariSzam1, "Leltári szám 1", "Leltári szám", "Lelt. szám 1", "Lelt. szám");
-        Add(ImportMezo.LeltariSzam2, "Leltári szám 2", "Lelt. szám 2", "Régi leltári szám");
+        // A SAP-eszközlista (261/262 lista) fejlécei is: Eszköz, Alszám, Leltárszám, Eredeti eszköz, Besz.ért., Telephely (D-053).
+        Add(ImportMezo.SapSzam, "SAP szám", "SAP", "SAP azonosító", "Eszközszám", "SAP eszközszám", "Eszköz");
+        Add(ImportMezo.Alszam, "Alszám", "SAP alszám");
+        Add(ImportMezo.LeltariSzam1, "Leltári szám 1", "Leltári szám", "Lelt. szám 1", "Lelt. szám", "Leltárszám");
+        Add(ImportMezo.LeltariSzam2, "Leltári szám 2", "Lelt. szám 2", "Régi leltári szám", "Eredeti eszköz");
         Add(ImportMezo.GyartasiSzam, "Gyártási szám", "Gyári szám", "Sorozatszám", "Serial number", "S/N");
         Add(ImportMezo.Megnevezes, "Megnevezés", "Eszköz megnevezése", "Eszköznév", "Név");
         Add(ImportMezo.Mennyiseg, "Mennyiség", "Darab", "Darabszám", "Db");
         Add(ImportMezo.MennyisegiEgyseg, "Mennyiségi egység", "Egység", "ME");
-        Add(ImportMezo.Ertek, "Érték", "Érték (Ft)", "Bekerülési érték", "Nyilvántartási érték", "Bruttó érték");
+        Add(ImportMezo.Ertek, "Érték", "Érték (Ft)", "Bekerülési érték", "Nyilvántartási érték", "Bruttó érték", "Besz.ért.", "Beszerzési érték");
         Add(ImportMezo.BeszerzesDatuma, "Beszerzés dátuma", "Beszerzési dátum", "Beszerzés", "Aktiválás dátuma", "Aktiválás");
-        Add(ImportMezo.Leltarkorzet, "Leltárkörzet", "Körzet", "Leltárkörzet kód", "Körzetkód");
+        Add(ImportMezo.Leltarkorzet, "Leltárkörzet", "Körzet", "Leltárkörzet kód", "Körzetkód", "Telephely");
         Add(ImportMezo.EszkozTipus, "Eszköztípus", "Típus", "Kategória");
         Add(ImportMezo.FelelosSzemely, "Felelős", "Felelős személy", "Felelős neve");
         Add(ImportMezo.Megjegyzes, "Megjegyzés", "Megj.");
