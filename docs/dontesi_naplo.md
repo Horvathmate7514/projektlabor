@@ -875,3 +875,78 @@ kliens is működik.
 
 **Következmények.** Nincs zárolt rekord és lejárati idő; ütközéskor a felhasználó újratölt. Valódi SQL Serveren
 teszt ellenőrzi (`SqlServerEszkozTesztek`).
+
+---
+
+## D-053 – A valódi SAP-eszközlista importja
+
+- **Állapot:** javasolt (Kiss Barnabás, 13. alkalom) · **Terület:** import
+
+**Kontextus.** Az oktatótól kapott két lista (`db/minta/261 lista…`, `262 lista…`) SAP-eszközlista export: a fejlécek
+eltérnek a mintafájlokétól, minden eszköz után részösszeg-sor, a végén végösszeg áll, egy eszközszámhoz több alszám
+tartozhat, a „Gyártási szám” oszlopban sokszor helyiségkódnak látszó érték, az „Eredeti eszköz” pedig több tételnél
+ugyanaz. A régi import egyetlen sort sem tudott betölteni.
+
+**Döntés (a csoport választása szerint).**
+- Fejlécek: *Eszköz* = SAP szám, *Alszám*, *Leltárszám* = leltári szám 1, *Eredeti eszköz* = leltári szám 2,
+  *Besz.ért.* = érték, *Telephely* = leltárkörzet. Kézi oszlop-hozzárendelés nem kell.
+- A részösszeg- és végösszegsor (nincs megnevezése, körzete, alszáma és más kódja) kimarad, a számát az eredmény mutatja.
+- A Telephely a leltárkörzet kódja; a körzetet előbb fel kell venni (D-032, D-056).
+- A 0-tól eltérő alszám külön eszköz `3027093-0001` alakú SAP számmal, és a 0-s alszámú főeszköz kiegészítője lesz.
+- A gyártási szám gyártási szám marad. A gyártási szám és a leltári szám 2 ütközése (fájlon belül és az adatbázissal)
+  figyelmeztetés: a kód kimarad, a sor bekerül. A SAP számmal azonos leltárszám nem kerül be kétszer. A csak írásjelből
+  álló érték („-”, „?”) nem kód.
+
+**Következmények.** A 261-es lista 1089 tétele hiba nélkül bekerül, a 262-esből 2531 tételből 5 marad ki: a két listában
+ugyanaz a leltárszám más SAP-eszközön szerepel, ez valódi adathiba. A listák a repóba kerültek (az oktató adta), a
+tesztek ezekre is futnak. Részletek: `13_alkalom/02_Valodi_listak_es_teszteles.md`.
+
+---
+
+## D-054 – Eszközriport Excelben, a lista szűrőivel
+
+- **Állapot:** javasolt (Kiss Barnabás, 11. alkalom) · **Terület:** export
+
+**Kontextus.** A kiírás helyiségenkénti, felelősönkénti, típus és állapot szerinti riportot kér, „üzemszerűen
+használható”, nem nyers adatbázis-dump formában. A leltár eltéréseit a tétellista exportja már adja (9. alkalom).
+
+**Alternatívák.** 1) Riportonként külön végpont. 2) Egy végpont csoportosítási paraméterrel, az eszközlista szűrőivel.
+
+**Döntés.** **2.** `GET /api/eszkozok/riport.xlsx?csoport=Helyiseg|Felelos|Tipus|Allapot|Korzet` és az eszközlista összes
+szűrője. Két munkalap: csoportonkénti összesítő (tétel, darab, érték, összesen sor) és csoportosított eszközlista
+(rögzített fejléc, autoszűrő, fekvő nyomtatás).
+
+**Következmények.** A szűrés és a láthatóság egy helyen van (`EszkozSzolgaltatas`), a riport ugyanazt mutatja, mint a
+lista. Legfeljebb 50 000 eszköz egy riportban.
+
+---
+
+## D-055 – Címkeív a szerveren: QuestPDF + ZXing.Net, belső kód pótlással
+
+- **Állapot:** javasolt (Kiss Barnabás, 12. alkalom) · **Terület:** kiegészítő funkció
+
+**Kontextus.** A kiegészítő funkció B része (`03_alkalom/01_Kiegeszito_funkcio_javaslat.md`): hiányzó vagy sérült
+címke pótlása, helyiségcímke, etikettívre igazítható elrendezés, naplózás.
+
+**Döntés.** `POST /api/cimkek/eszkozok` (kijelölt eszközök vagy egy helyiség élő eszközei) és `POST /api/cimkek/helyisegek`.
+A PDF-et a jegyzőkönyvvel azonos QuestPDF, a kódot a D-009-ben választott ZXing.Net rajzolja (Code 128 vagy QR).
+A nyomtatott kód sorrendje: leltári szám 1, SAP szám, belső vonalkód, leltári szám 2, gyártási szám. Ha egyik sem
+nyomtatható, új belső vonalkód (`BV-…`) készül, a helyiség hiányzó vonalkódja `H-…` lesz. Minden nyomtatott címke
+az eszköz vagy a helyiség audit naplójába kerül.
+
+**Következmények.** Új függőség: ZXing.Net. A „hiányzó címke” jelölés nincs az adatmodellben, ezért a címkék
+eszközönként vagy helyiségenként választhatók.
+
+---
+
+## D-056 – Leltárkörzetek kezelése
+
+- **Állapot:** javasolt (Kiss Barnabás, 13. alkalom) · **Terület:** törzsadatok
+
+**Kontextus.** A valódi lista telephelyéhez körzetet kell felvenni, de körzetet eddig csak SQL-lel lehetett.
+
+**Döntés.** `POST`, `PUT /api/leltarkorzetek`, `GET /api/leltarkorzetek/kezeles` (admin, leltárfelelős). A kód és a név
+írásmódtól függetlenül egyedi, mert az import mindkettő alapján keres. Inaktiválni csak akkor lehet, ha nincs élő
+eszköz a körzetben (D-043).
+
+**Következmények.** A körzetkezelő képernyő a kliens feladata (Bárkányi Máté).

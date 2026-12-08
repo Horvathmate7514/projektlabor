@@ -11,7 +11,7 @@ namespace Leltarkezelo.Client.Views.Kezeles;
 public sealed class TorzsadatOldal : ApiOldal
 {
     private readonly ComboBox _tipus = Ui.Valaszto("Törzsadat típusa",
-        [new("hely", "Helyiségek"), new("felelos", "Felelős személyek"), new("tipus", "Eszköztípusok")]);
+        [new("hely", "Helyiségek"), new("felelos", "Felelős személyek"), new("tipus", "Eszköztípusok"), new("korzet", "Leltárkörzetek")]);
     private readonly Border _kartya = Ui.Kartya(new Grid());
     private DataGrid _tabla = Ui.Tabla();
     private string _betoltott = "hely";
@@ -37,6 +37,9 @@ public sealed class TorzsadatOldal : ApiOldal
                 _tabla = Ui.Tabla(("Név", "Nev"), ("Azonosító", "Azonosito"), ("E-mail", "Email"),
                     ("Szervezeti egység", "SzervezetiEgyseg"), ("Aktív", "Aktiv"), ("Eszközök", "Eszkozok"));
                 _tabla.ItemsSource = await Api.AdatokAsync<List<FelelosKezelesAdat>>(ApiUtvonalak.FelelosKezeles); break;
+            case "korzet":
+                _tabla = Ui.Tabla(("Kód", "Kod"), ("Megnevezés", "Nev"), ("Szervezeti egység", "SzervezetiEgyseg"), ("Aktív", "Aktiv"), ("Eszközök", "Eszkozok"));
+                _tabla.ItemsSource = await Api.AdatokAsync<List<LeltarkorzetKezelesAdat>>(ApiUtvonalak.LeltarkorzetKezeles); break;
             default:
                 _tipusok = await Api.AdatokAsync<List<EszkozTipusKezelesAdat>>(ApiUtvonalak.EszkozTipusKezeles);
                 _tabla = Ui.Tabla(("Típus", "Nev"), ("Szülőtípus azonosítója", "SzuloId"), ("Aktív", "Aktiv"), ("Eszközök", "Eszkozok"), ("Altípusok", "Altipusok"));
@@ -83,6 +86,21 @@ public sealed class TorzsadatOldal : ApiOldal
                     if (string.IsNullOrWhiteSpace(fn.Text)) throw new ArgumentException("A név kötelező.");
                     await Api.MentesAsync<FelelosKezelesAdat>(f is null ? ApiUtvonalak.Felelosok : ApiUtvonalak.Felelos(f.Id),
                         new FelelosMentes(fn.Text, az.Text, email.Text, szervezet.Text, aktiv.IsChecked == true), f is not null);
+                };
+                break;
+            case "korzet":
+                var k = meglevo ? (LeltarkorzetKezelesAdat)_tabla.SelectedItem : null;
+                var kkod = Ui.Bevitel("Körzet kódja", k?.Kod, LeltarkorzetMentes.MaxKodHossz);
+                var knev = Ui.Bevitel("Körzet megnevezése", k?.Nev, LeltarkorzetMentes.MaxNevHossz);
+                var kegyseg = Ui.Bevitel("Szervezeti egység", k?.SzervezetiEgyseg, LeltarkorzetMentes.MaxEgysegHossz);
+                aktiv.IsChecked = k?.Aktiv ?? true;
+                // A SAP-lista „Telephely” oszlopának értéke (pl. 2620000000) körzetkódként vehető fel (D-056).
+                Mezo("Kód * (SAP-listánál a Telephely értéke)", kkod); Mezo("Megnevezés *", knev); Mezo("Szervezeti egység", kegyseg);
+                ablak.Mentes = async () =>
+                {
+                    if (string.IsNullOrWhiteSpace(kkod.Text) || string.IsNullOrWhiteSpace(knev.Text)) throw new ArgumentException("A kód és a megnevezés kötelező.");
+                    await Api.MentesAsync<LeltarkorzetKezelesAdat>(k is null ? ApiUtvonalak.Leltarkorzetek : ApiUtvonalak.Leltarkorzet(k.Id),
+                        new LeltarkorzetMentes(kkod.Text.Trim(), knev.Text.Trim(), kegyseg.Text, aktiv.IsChecked == true), k is not null);
                 };
                 break;
             default:

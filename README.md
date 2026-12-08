@@ -76,7 +76,7 @@ A kiírás szerint az 1. alkalmon **még nincs program és nincs dokumentáció*
 | [06_alkalom/02_Torzsadatok_szures_jogosultsag.md](06_alkalom/02_Torzsadatok_szures_jogosultsag.md) | Törzsadat-végpontok, eszközlista-szűrés (típus, állapot, hely, felelős), láthatóság szerepkör szerint |
 | [06_alkalom/03_Excel_import.md](06_alkalom/03_Excel_import.md) | Excel-import (az 5. alkalom pótlása): fejlécfelismerés, ellenőrzési szabályok, ismételt import, próbafuttatás, végpontok és importnapló, tesztek |
 | [06_alkalom/04_Kliens.md](06_alkalom/04_Kliens.md) | WPF kliens: bejelentkezés, leltározó képernyő, eszközlista szűrőkkel, import képernyő, saját stílusok (D-016), képernyőképek |
-| [db/minta/](db/minta/) | Excel-mintafájlok az importhoz: egy helyes és egy szándékosan hibás (a 7. alkalomtól egy mennyiségi is) |
+| [db/minta/](db/minta/) | Excel-mintafájlok az importhoz: egy helyes és egy szándékosan hibás (a 7. alkalomtól egy mennyiségi is), valamint az oktatótól kapott két valódi SAP-eszközlista (`261 lista…`, `262 lista…`) |
 | [06_alkalom/Dokumentacio/](06_alkalom/Dokumentacio/) | Dokumentáció v0.5 (56 oldal): új 2.6 (a leltározás folyamata), 3.1 (GUI), 3.5 (Excel-import), 3.6 (a leltározás szerveroldala), 3.7 (a kliens megvalósítása) |
 | [06_alkalom/Prezentacio/](06_alkalom/Prezentacio/) | 10 perces prezentáció (15 dia) előadói jegyzetekkel, képernyőképekkel |
 ### 7. alkalom – Mennyiségek, eltérő körzet
@@ -92,9 +92,12 @@ A kiírás szerint az 1. alkalmon **még nincs program és nincs dokumentáció*
 | [10_alkalom/01_Allapotok_tortenetiseg_audit.md](10_alkalom/01_Allapotok_tortenetiseg_audit.md) | 10. alkalom, szerveroldal: állapotváltás, az eszköz története, korábbi időpont visszakeresése, audit napló |
 | [10_alkalom/Prezentacio/](10_alkalom/Prezentacio/) | 10 perces prezentáció (16 dia) a 8–10. alkalomról, előadói jegyzetekkel, képernyőképekkel |
 | [11_alkalom/01_Eszkozkezeles_szures_szerver.md](11_alkalom/01_Eszkozkezeles_szures_szerver.md) | 11. alkalom, szerveroldal: eszköz felvitele és módosítása, összetett szűrés és rendezés |
+| [11_alkalom/02_Riport_es_korzetek.md](11_alkalom/02_Riport_es_korzetek.md) | 11. alkalom: eszközriport Excelben helyiség, felelős, típus, állapot, körzet szerint; leltárkörzetek kezelése |
 | [12_alkalom/01_Jegyzokonyv_hibakezeles_szerver.md](12_alkalom/01_Jegyzokonyv_hibakezeles_szerver.md) | 12. alkalom, szerveroldal: leltárjegyzőkönyv PDF-ben (kiegészítő funkció B), hibakezelés |
+| [12_alkalom/02_Cimkeiv.md](12_alkalom/02_Cimkeiv.md) | 12. alkalom: címkeív PDF-ben (kiegészítő funkció B), eszköz- és helyiségcímke, belső kód |
 | [13_alkalom/01_Teszteles_veglegesites_szerver.md](13_alkalom/01_Teszteles_veglegesites_szerver.md) | 13. alkalom, szerveroldal: optimista zárolás, hibás esetek tesztjei, futtatás SQL Serverrel |
-| [14_alkalom/](14_alkalom/) | Záróbemutató: Horváth Máté fejezetei (docx), saját diák és előadói szöveg |
+| [13_alkalom/02_Valodi_listak_es_teszteles.md](13_alkalom/02_Valodi_listak_es_teszteles.md) | 13. alkalom: a valódi forráslisták importja, a tesztkészlet és az ellenőrző szkript összefoglalása |
+| [14_alkalom/](14_alkalom/) | Záróbemutató: a csoport közös diasora (`Prezentacio/Zaro_prezentacio.pptx`) és előadói szövege, Horváth Máté és Kiss Barnabás fejezetei (docx), saját diák |
 
 ## Forráskód
 
@@ -172,7 +175,7 @@ LeltarKezelo.sln
    dotnet run --project src/Szerver --launch-profile https
    ```
 
-   A Swagger felület: <https://localhost:7080/swagger> (HTTP-n: <http://localhost:5080/swagger>). Első HTTPS-indítás
+   A Swagger felület: <https://localhost:7080/swagger> (HTTP-n: <http://localhost:5000/swagger>). Első HTTPS-indítás
    előtt: `dotnet dev-certs https --trust`.
 
 5. **Kliens indítása** (külön terminálban vagy Visual Studióban több indítási projekttel):

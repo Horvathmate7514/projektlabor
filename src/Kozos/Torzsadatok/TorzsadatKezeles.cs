@@ -41,3 +41,13 @@ public sealed record FelelosMentes(
 
 public sealed record FelelosKezelesAdat(
     long Id, string Nev, string? Azonosito, string? Email, string? SzervezetiEgyseg, bool Aktiv, int Eszkozok);
+
+/// <summary>Leltárkörzet felvétele vagy módosítása; a kód egyedi (a SAP-lista „Telephely” értéke is lehet, D-053).</summary>
+public sealed record LeltarkorzetMentes(string Kod, string Nev, string? SzervezetiEgyseg = null, bool Aktiv = true)
+{
+    public const int MaxKodHossz = 20;
+    public const int MaxNevHossz = 200;
+    public const int MaxEgysegHossz = 200;
+}
+
+public sealed record LeltarkorzetKezelesAdat(long Id, string Kod, string Nev, string? SzervezetiEgyseg, bool Aktiv, int Eszkozok);

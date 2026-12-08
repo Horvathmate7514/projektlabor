@@ -1,4 +1,4 @@
-/*
+﻿/*
 ================================================================================
   Leltárkezelő – demó- és tesztadatok
   Felelős: Kiss Barnabás · 4. alkalom, a 7. alkalomra bővítve
@@ -11,7 +11,7 @@
   - A tárolt minősítések a szerver szabályait követik (D-027); a db/ellenorzes.sql
     3. része visszajátssza és ellenőrzi őket.
 
-  Tartalom: 5 felhasználó, 6 leltárkörzet, 20 eszköztípus, 38 helyiség,
+  Tartalom: 5 felhasználó, 8 leltárkörzet (ebből 2 a valódi SAP-listák telephelye), 20 eszköztípus, 38 helyiség,
   14 felelős személy, 240 eszköz kódokkal, kiegészítők, hely- és felelőstörténet,
   állapotváltozások, egy lezárt (2025) és egy nyitott (2026) leltáridőszak
   leolvasásokkal, egy importfutás hibákkal. A nyitott leltárban minden tételállapot
@@ -61,7 +61,10 @@ INSERT dbo.Leltarkorzet (Id, Kod, Nev, SzervezetiEgyseg, Aktiv) VALUES
  (3, N'MIK-I', N'Mérnöki Kar – I épület (laborok)',   N'Mérnöki Kar',           1),
  (4, N'GTK-G', N'Gazdaságtudományi Kar – G épület',   N'Gazdaságtudományi Kar', 1),
  (5, N'KONYV', N'Egyetemi Könyvtár',                  N'Egyetemi Könyvtár',     1),
- (6, N'KOZP',  N'Központi Igazgatás',                 N'Gazdasági Igazgatóság', 1);
+ (6, N'KOZP',  N'Központi Igazgatás',                 N'Gazdasági Igazgatóság', 1),
+ -- A valódi SAP-listák (db/minta/261 lista…, 262 lista…) „Telephely” értéke; eszköz nincs bennük, az import tölti fel (D-053, D-056).
+ (7, N'2610000000', N'261-es telephely',            NULL,                     1),
+ (8, N'2620000000', N'262-es telephely',            NULL,                     1);
 SET IDENTITY_INSERT dbo.Leltarkorzet OFF;
 
 SET IDENTITY_INSERT dbo.Felhasznalo ON;

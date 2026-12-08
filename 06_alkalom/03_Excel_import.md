@@ -165,9 +165,9 @@ Eredmény: a teljes tesztcsomag **132/132** sikeres.
 
 ## 9. Nyitott pontok
 
-- **A valódi forráslisták** megvannak (két SAP-eszközlista), de az import még nem tudja betölteni őket: a fejlécek
-  eltérnek, minden eszköz után részösszeg-sor áll, és az eszközszám csak az alszámmal együtt egyedi. A fejlécnevek
-  listáját (`ImportErtekek`) és a leképezést a csoport döntése után kell hozzájuk igazítani.
+- **A valódi forráslisták** (két SAP-eszközlista, `db/minta/261 lista…`, `262 lista…`) a 13. alkalomtól kézi
+  beállítás nélkül importálhatók: összegsorok, alszámok, eltérő fejlécek (D-053,
+  `13_alkalom/02_Valodi_listak_es_teszteles.md`).
 - **Kliens:** az import képernyő (Bárkányi Máté) még hiányzik: fájlválasztás, a próbafuttatás eredménye
   (összesítés, soronkénti állapot és különbségek), jóváhagyás, importnapló, a hibák letöltése.
 - **A hibák exportja** csak a hibalistát tartalmazza (sor, oszlop, hiba, érték), az eredeti sorokat nem, mert a

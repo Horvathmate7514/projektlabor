@@ -67,4 +67,23 @@ public class TorzsadatKezelesController(TorzsadatKezelesSzolgaltatas torzsadatok
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<FelelosKezelesAdat> FelelosModositas(long id, FelelosMentes keres, CancellationToken ct) =>
         torzsadatok.FelelosModositasAsync(id, keres, ct);
+
+    [HttpGet("api/leltarkorzetek/kezeles")]
+    [ProducesResponseType<IReadOnlyList<LeltarkorzetKezelesAdat>>(StatusCodes.Status200OK)]
+    public Task<IReadOnlyList<LeltarkorzetKezelesAdat>> Leltarkorzetek(CancellationToken ct) => torzsadatok.LeltarkorzetekAsync(ct);
+
+    [HttpPost("api/leltarkorzetek")]
+    [ProducesResponseType<LeltarkorzetKezelesAdat>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<LeltarkorzetKezelesAdat>> LeltarkorzetLetrehozas(LeltarkorzetMentes keres, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await torzsadatok.LeltarkorzetLetrehozasAsync(keres, ct));
+
+    [HttpPut("api/leltarkorzetek/{id:long}")]
+    [ProducesResponseType<LeltarkorzetKezelesAdat>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<LeltarkorzetKezelesAdat> LeltarkorzetModositas(long id, LeltarkorzetMentes keres, CancellationToken ct) =>
+        torzsadatok.LeltarkorzetModositasAsync(id, keres, ct);
 }

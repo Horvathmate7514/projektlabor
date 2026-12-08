@@ -137,6 +137,6 @@ leolvasásához tartozik; a leltárban beolvasott kiegészítő nem maradt felt�
   eszköz részleteinél; a kiegészítők megjelenítése és megerősítése a leltározó képernyőn. A végpontok ehhez készen állnak.
 - **A leolvasásnapló szűrése helyiségre** a `BeolvasasSzolgaltatas` listázásában lenne (Horváth Máté).
 - **Megszűnt eszköz kiegészítő-kapcsolatai** nem zárulnak le automatikusan; a leltárfelelős zárja le őket.
-- **A valódi forráslisták** *Gyártási szám* oszlopában helyiségkódnak látszó értékek vannak. Ha a csoport megerősíti,
-  az import ezekből helyiséget és kezdő helyet is felvehetne; erről még nincs döntés.
+- **A valódi forráslisták** *Gyártási szám* oszlopában helyiségkódnak látszó értékek vannak; a csoport döntése szerint
+  ezek gyártási számként kerülnek be, az ismétlődők figyelmeztetéssel kimaradnak (D-053).
 - **A D-042–D-044 döntések „javasolt” állapotúak**, a csoport jóváhagyására várnak.

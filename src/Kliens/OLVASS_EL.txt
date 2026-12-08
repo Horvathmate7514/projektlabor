@@ -5,7 +5,7 @@ A szerver, a közös DTO-k, a migrációk és a szervertesztek forrásai változ
 Az új felületek a már meglévő ApiUtvonalak és DTO-k alapján kommunikálnak.
 
 Indítás:
-- A backendnek futnia kell. Alapértelmezett klienscím: http://localhost:5080/.
+- A backendnek futnia kell. Alapértelmezett klienscím: http://localhost:5000/.
 - Inditas.cmd, vagy dotnet run --project src/Kliens.
 - Eltérő címhez a kliens appsettings.Local.json fájlja használható.
 

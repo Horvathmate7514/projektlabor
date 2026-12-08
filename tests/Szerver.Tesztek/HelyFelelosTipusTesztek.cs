@@ -190,6 +190,52 @@ public class TorzsadatKezelesTesztek(TorzsadatKezelesTesztek.Gyar gyar) : IClass
         Assert.Equal(HttpStatusCode.Conflict, valasz.StatusCode);
         Assert.Equal((true, 1), mind!.Where(f => f.Id == LeltarGyar.KovacsAnna).Select(f => (f.Aktiv, f.Eszkozok)).Single());
     }
+
+    [Fact]
+    public async Task Leltarkorzet_felveheto_a_telephely_kodjaval_es_az_import_megtalalja()
+    {
+        var felelos = await FelelosAsync();
+
+        var valasz = await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes(" 2610000000 ", "261 lista", "Mérnöki Kar"));
+        var uj = await valasz.Content.ReadFromJsonAsync<LeltarkorzetKezelesAdat>();
+        var azonosKod = await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes("mik-01", "Másik"));
+        var azonosNev = await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes("X-1", "Gazdaságtudományi kar"));
+        var hianyos = await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes("", "Név"));
+        var tulHosszu = await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes(new string('K', 21), "Név"));
+        var lista = await felelos.GetFromJsonAsync<List<LeltarkorzetAdat>>(ApiUtvonalak.Leltarkorzetek);
+
+        Assert.Equal(HttpStatusCode.Created, valasz.StatusCode);
+        Assert.Equal(("2610000000", "261 lista", "Mérnöki Kar", true, 0), (uj!.Kod, uj.Nev, uj.SzervezetiEgyseg, uj.Aktiv, uj.Eszkozok));
+        Assert.Equal(HttpStatusCode.Conflict, azonosKod.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, azonosNev.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, hianyos.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tulHosszu.StatusCode);
+        Assert.Contains(lista!, k => k.Id == uj.Id);
+    }
+
+    [Fact]
+    public async Task Leltarkorzet_csak_eszkozok_nelkul_inaktivalhato_es_csak_a_leltarfelelos_kezeli()
+    {
+        var felelos = await FelelosAsync();
+        var leltarozo = await gyar.BejelentkezettKliensAsync(LeltarGyar.Leltarozo);
+        var ures = await (await felelos.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes("URES", "Üres körzet")))
+            .Content.ReadFromJsonAsync<LeltarkorzetKezelesAdat>();
+
+        var foglalt = await felelos.PutAsJsonAsync(ApiUtvonalak.Leltarkorzet(LeltarGyar.MikKorzet), new LeltarkorzetMentes("MIK-01", "Mérnöki Kar, I. épület", Aktiv: false));
+        var inaktivalas = await felelos.PutAsJsonAsync(ApiUtvonalak.Leltarkorzet(ures!.Id), new LeltarkorzetMentes("URES", "Üres körzet", Aktiv: false));
+        var nincsIlyen = await felelos.PutAsJsonAsync(ApiUtvonalak.Leltarkorzet(9999), new LeltarkorzetMentes("N", "N"));
+        var jogosulatlan = await leltarozo.PostAsJsonAsync(ApiUtvonalak.Leltarkorzetek, new LeltarkorzetMentes("L", "Leltározóé"));
+        var mind = await felelos.GetFromJsonAsync<List<LeltarkorzetKezelesAdat>>(ApiUtvonalak.LeltarkorzetKezeles);
+        var aktivak = await felelos.GetFromJsonAsync<List<LeltarkorzetAdat>>(ApiUtvonalak.Leltarkorzetek);
+
+        Assert.Equal(HttpStatusCode.Conflict, foglalt.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, inaktivalas.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, nincsIlyen.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, jogosulatlan.StatusCode);
+        Assert.False(mind!.Single(k => k.Id == ures.Id).Aktiv);
+        Assert.True(mind!.Single(k => k.Id == LeltarGyar.MikKorzet).Eszkozok > 0);
+        Assert.DoesNotContain(aktivak!, k => k.Id == ures.Id);
+    }
 }
 
 /// <summary>Az eszköz helyének, felelősének és típusának kézi módosítása (UC-13).</summary>

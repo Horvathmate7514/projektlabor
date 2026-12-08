@@ -23,7 +23,7 @@ public partial class App : Application
             .AddJsonFile("appsettings.json", optional: true)
             .AddJsonFile("appsettings.Local.json", optional: true)
             .Build();
-        var szerverCim = beallitasok["Szerver:Cim"] ?? "http://localhost:5080/";
+        var szerverCim = beallitasok["Szerver:Cim"] ?? "http://localhost:5000/";
 
         _szolgaltatasok = Szolgaltatasok(new Uri(szerverCim.EndsWith('/') ? szerverCim : szerverCim + "/"));
 

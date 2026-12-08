@@ -105,6 +105,7 @@ public sealed partial class FoAblakViewModel : ObservableObject
         if (Munkamenet.Importalhat)
         {
             Menu.Add(new MenuPont("Törzsadatok", new FunkcioViewModel("Törzsadatok kezelése", () => new TorzsadatOldal(_api, Munkamenet))));
+            Menu.Add(new MenuPont("Címkenyomtatás", new FunkcioViewModel("Címkeív nyomtatása", () => new CimkeOldal(_api, Munkamenet))));
             Menu.Add(new MenuPont("Auditnapló", new FunkcioViewModel("Adatmódosítások naplója", () => new AuditOldal(_api, Munkamenet))));
         }
 

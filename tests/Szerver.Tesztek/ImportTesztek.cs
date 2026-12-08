@@ -541,7 +541,7 @@ public class ImportTesztek
     private static EszkozKod Kod(long tipus, string ertek) =>
         new() { KodTipusId = tipus, Ertek = ertek, ErtekNorm = ertek.ToUpperInvariant(), Aktiv = true };
 
-    private sealed class RogzitettIdo(DateTime most) : TimeProvider
+    internal sealed class RogzitettIdo(DateTime most) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(most);
     }

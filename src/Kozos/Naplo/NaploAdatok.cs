@@ -5,6 +5,7 @@ public static class NaploMuveletek
     public const string Letrehozas = "LETREHOZAS";
     public const string Modositas = "MODOSITAS";
     public const string Torles = "TORLES";
+    public const string Cimkenyomtatas = "CIMKENYOMTATAS";
 }
 
 /// <summary>Az audit napló egy sora; a régi és az új érték a megváltozott mezők JSON-objektuma.</summary>

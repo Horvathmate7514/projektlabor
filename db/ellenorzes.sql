@@ -1,4 +1,4 @@
-/*
+﻿/*
 ================================================================================
   Leltárkezelő – az adatbázis-megszorítások és a leltáradatok ellenőrzése
   Felelős: Kiss Barnabás · 4. alkalom, a 7. alkalomra bővítve
@@ -360,6 +360,23 @@ WHERE ke.Mod = 'FELTETELEZETT' AND k.KiegeszitoEszkozId IS NOT NULL
   AND EXISTS (SELECT 1 FROM dbo.Leolvasas s
               WHERE s.LeltarIdoszakId = l.LeltarIdoszakId AND s.EszkozId = k.KiegeszitoEszkozId AND s.Sztornozva = 0
                 AND s.Minosites NOT IN ('ISMERETLEN_KOD', 'NEM_AKTIV'));
+
+-- Kódok, kiegészítők és címkék (11–13. alkalom, D-051, D-053, D-055)
+INSERT @Kov
+SELECT N'Minden eszköznek pontosan egy aktív SAP száma van', COUNT(*)
+FROM dbo.Eszkoz e
+WHERE (SELECT COUNT(*) FROM dbo.EszkozKod k WHERE k.EszkozId = e.Id AND k.Aktiv = 1 AND k.KodTipusId = 1) <> 1;
+
+INSERT @Kov
+SELECT N'Egy eszköz egyszerre legfeljebb egy fő eszköz kiegészítője (F-21)', COUNT(*)
+FROM (SELECT KiegeszitoEszkozId FROM dbo.Kiegeszito
+      WHERE KiegeszitoEszkozId IS NOT NULL AND ErvenyesIg IS NULL
+      GROUP BY KiegeszitoEszkozId HAVING COUNT(*) > 1) k;
+
+INSERT @Kov
+SELECT N'Helyiség vonalkódja nem egyezik eszköz aktív kódjával', COUNT(*)
+FROM dbo.Helyiseg h JOIN dbo.EszkozKod k ON k.Aktiv = 1 AND k.ErtekNorm = UPPER(LTRIM(RTRIM(h.Vonalkod)))
+WHERE h.Vonalkod IS NOT NULL;
 
 SELECT Sorszam, Ellenorzes, CASE WHEN Elteresek = 0 THEN N'MEGFELELT' ELSE N'HIBA' END AS Eredmeny, Elteresek
 FROM @Kov ORDER BY Sorszam;

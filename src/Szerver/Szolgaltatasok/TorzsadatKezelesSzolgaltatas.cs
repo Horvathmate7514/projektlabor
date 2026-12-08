@@ -189,6 +189,57 @@ public class TorzsadatKezelesSzolgaltatas(LeltarDbContext db)
         return (await FelelosokAsync(ct)).Single(f => f.Id == felelos.Id);
     }
 
+    // ---------------------------------------------------------------- leltárkörzetek
+
+    public async Task<IReadOnlyList<LeltarkorzetKezelesAdat>> LeltarkorzetekAsync(CancellationToken ct) =>
+        await db.Leltarkorzetek.AsNoTracking()
+            .OrderBy(k => k.Kod)
+            .Select(k => new LeltarkorzetKezelesAdat(k.Id, k.Kod, k.Nev, k.SzervezetiEgyseg, k.Aktiv,
+                db.Eszkozok.Count(e => e.LeltarkorzetId == k.Id && !e.EszkozAllapot.Megszunt)))
+            .ToListAsync(ct);
+
+    public Task<LeltarkorzetKezelesAdat> LeltarkorzetLetrehozasAsync(LeltarkorzetMentes keres, CancellationToken ct) =>
+        LeltarkorzetMentesAsync(null, keres, ct);
+
+    public Task<LeltarkorzetKezelesAdat> LeltarkorzetModositasAsync(long id, LeltarkorzetMentes keres, CancellationToken ct) =>
+        LeltarkorzetMentesAsync(id, keres, ct);
+
+    private async Task<LeltarkorzetKezelesAdat> LeltarkorzetMentesAsync(long? id, LeltarkorzetMentes keres, CancellationToken ct)
+    {
+        var kod = Kotelezo(keres.Kod, "körzetkód", LeltarkorzetMentes.MaxKodHossz);
+        var nev = Kotelezo(keres.Nev, "körzetnév", LeltarkorzetMentes.MaxNevHossz);
+        var egyseg = Opcionalis(keres.SzervezetiEgyseg, "szervezeti egység", LeltarkorzetMentes.MaxEgysegHossz);
+
+        var korzet = id is null
+            ? new Leltarkorzet()
+            : await db.Leltarkorzetek.SingleOrDefaultAsync(k => k.Id == id, ct)
+              ?? throw UzletiHiba.NemTalalhato($"Nincs {id} azonosítójú leltárkörzet.");
+
+        // Az import kód és név alapján is keres körzetet, ezért mindkettő írásmódtól függetlenül egyedi (D-032).
+        var tobbi = await db.Leltarkorzetek.AsNoTracking().Where(k => k.Id != korzet.Id).Select(k => new { k.Kod, k.Nev }).ToListAsync(ct);
+        if (tobbi.Any(k => ImportErtekek.NormalFejlec(k.Kod) == ImportErtekek.NormalFejlec(kod) || ImportErtekek.NormalFejlec(k.Nev) == ImportErtekek.NormalFejlec(kod)))
+            throw UzletiHiba.Utkozes($"Már van „{kod}” kódú vagy nevű leltárkörzet.");
+        if (tobbi.Any(k => ImportErtekek.NormalFejlec(k.Nev) == ImportErtekek.NormalFejlec(nev) || ImportErtekek.NormalFejlec(k.Kod) == ImportErtekek.NormalFejlec(nev)))
+            throw UzletiHiba.Utkozes($"Már van „{nev}” nevű vagy kódú leltárkörzet.");
+
+        if (korzet.Aktiv && !keres.Aktiv && id is not null)
+        {
+            var eszkozok = await db.Eszkozok.CountAsync(e => e.LeltarkorzetId == id && !e.EszkozAllapot.Megszunt, ct);
+            if (eszkozok > 0)
+                throw UzletiHiba.Utkozes($"A körzet nem inaktiválható, mert {eszkozok} élő eszköz tartozik hozzá. Előbb sorold át őket.");
+        }
+
+        korzet.Kod = kod;
+        korzet.Nev = nev;
+        korzet.SzervezetiEgyseg = egyseg;
+        korzet.Aktiv = keres.Aktiv;
+        if (id is null)
+            db.Leltarkorzetek.Add(korzet);
+        await db.SaveChangesAsync(ct);
+
+        return (await LeltarkorzetekAsync(ct)).Single(k => k.Id == korzet.Id);
+    }
+
     // ---------------------------------------------------------------- segédek
 
     private static string Kotelezo(string? ertek, string mezo, int maxHossz)
